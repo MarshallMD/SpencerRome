@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16120f">
 <title>Spencer Rome · Turn Tracker</title>
-<meta name="claude:search" content="A mobile turn tracker for a level 3 Wild Magic sorcerer in D&amp;D 2024. Roll in the app or type in physical table dice, and it works out hits, damage, Chaos Bolt leaps, surge checks, saves and skill checks against a DC. Also tracks spell slots, sorcery points and Tides of Chaos, with situation playbooks for being attacked, hit or hurt. Dark ink-and-violet digital character sheet with a dice roller.">
+<meta name="claude:search" content="A mobile turn tracker for a level 3 Wild Magic sorcerer in D&amp;D 2024. Roll in the app or type in physical table dice; the DM confirms hits and saves. Start and end turns, reset a turn, undo spell casts, and keep a history of committed turns grouped by game session. Also tracks slots, sorcery points and Tides of Chaos, with checks and situation playbooks. Dark ink-and-violet digital character sheet.">
 <style>
   :root {
     color-scheme: dark;
@@ -206,6 +206,36 @@
   .shout { font-size: 13.5px; flex: 1; }
   .shout.good { color: var(--good); font-weight: 600; }
   .shout.bad { color: var(--bad); font-weight: 600; }
+  /* turns & sessions */
+  .turnbar { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; }
+  .tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tb-t b { display: block; font: 600 17px Georgia, "Lora", serif; }
+  .tb-t small { color: var(--muted); font-size: 12.5px; }
+  .tb-t small.live { color: var(--gold); }
+  .tb-head .btn { padding: 8px 10px; font-size: 12.5px; }
+  .tb-btns { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin-top: 9px; }
+  .tb-undo { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+  .tb-undo span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tb-undo .btn { padding: 7px 14px; }
+  details.sess { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); margin-bottom: 8px; overflow: hidden; }
+  details.sess > summary { list-style: none; cursor: pointer; padding: 11px 12px; display: flex; align-items: baseline; gap: 8px; }
+  details.sess > summary::-webkit-details-marker { display: none; }
+  details.sess > summary b { flex: 1; font: 600 16px Georgia, "Lora", serif; }
+  details.sess > summary span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  details.sess[open] > summary { border-bottom: 1px solid var(--line); }
+  .blk { padding: 8px 12px 4px; }
+  .blk + .blk { border-top: 1px dashed var(--line); }
+  .blk h4 { margin: 0 0 5px; font-size: 12px; letter-spacing: .8px; text-transform: uppercase; color: var(--gold); display: flex; justify-content: space-between; gap: 8px; }
+  .blk h4 span { color: var(--dim); letter-spacing: .2px; text-transform: none; font-weight: 500; }
+  .blk.off h4 { color: var(--muted); }
+  .blk.open h4 { color: var(--crimson); }
+  .blk .e { background: none; border: 0; border-left: 2px solid var(--line); border-radius: 0; padding: 3px 0 3px 9px; margin-bottom: 4px; font-size: 13px; }
+  .blk .e.surge { border-left-color: var(--violet); }
+  .blk .e time { float: none; margin-right: 6px; }
+  .blk .none { font-size: 12.5px; color: var(--dim); padding-bottom: 6px; }
+  .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--gold); color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 13.5px; z-index: 60; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+  .sheet input.txt { width: 100%; padding: 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); font-size: 16px; color: var(--text); margin: 6px 0 4px; }
   /* table-dice mode */
   .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 3px; }
   .seg button { border: 0; background: none; padding: 10px 4px; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: 14px; }
@@ -258,6 +288,20 @@
   <!-- TURN -->
   <div id="tab-act">
     <div class="sec">
+      <div class="turnbar">
+        <div class="tb-head">
+          <div class="tb-t"><b id="tbTitle">Session 1</b><small id="tbSub">no turn in progress</small></div>
+          <button class="btn" id="tbSession">New session</button>
+        </div>
+        <div class="tb-btns">
+          <button class="btn primary" id="tbStart">Start turn</button>
+          <button class="btn" id="tbEnd">End turn</button>
+          <button class="btn" id="tbReset">Reset turn</button>
+        </div>
+        <div class="tb-undo"><span id="tbUndoLbl">Nothing to undo</span><button class="btn" id="tbUndo">Undo</button></div>
+      </div>
+    </div>
+    <div class="sec">
       <h2>Dice <span id="modeNote">the app rolls for you</span></h2>
       <div class="seg" id="modeSeg">
         <button data-m="auto">App rolls</button>
@@ -305,7 +349,7 @@
     <div class="sec">
       <h2>Quick</h2>
       <div class="quick">
-        <button class="btn" id="qTurn">Start my turn</button>
+        <button class="btn" id="qUndo">Undo last</button>
         <button class="btn" id="qConc">Conc. save</button>
         <button class="btn" id="qPotion">Potion</button>
         <button class="btn" id="qChecks">Checks &amp; saves</button>
@@ -489,12 +533,14 @@
   <!-- LOG -->
   <div id="tab-log" class="hidden">
     <div class="sec">
-      <h2>Roll log <span><button class="btn" id="clearLog" style="padding:4px 10px;font-size:12px">Clear</button></span></h2>
+      <h2>History <span>committed turns, by session</span></h2>
+      <div class="grid2" style="margin-bottom:10px"><button class="btn primary" id="logSession">New session</button><button class="btn" id="clearLog">Delete history</button></div>
       <div class="log" id="log"></div>
     </div>
   </div>
 </main>
 
+<div class="toast" id="toast" role="status"></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet"><div class="wrap"><div class="grab"></div><div id="sheetBody"></div></div></div>
 
@@ -511,11 +557,16 @@
     s1: 4, s2: 2, sp: 3, innate: 2, hd: 3, potions: 3,
     tides: true, heroic: true, conc: null,
     ac: 13, adv: false, dis: false, useTides: false, hurt: false,
-    manual: false, log: []
+    manual: false, sessions: [], undo: [], turnSnap: null
   });
 
   let S = fresh();
   try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
+  // one-time migration: the old flat roll log becomes an "earlier rolls" session
+  if (Array.isArray(S.log)) {
+    if (S.log.length && !S.sessions.length) S.sessions.push({ id: Date.now() - 1, n: 0, title: "Earlier rolls", started: "before sessions", turnCount: 0, blocks: [{ type: "off", entries: S.log.slice().reverse() }] });
+    delete S.log;
+  }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
   /* ---------- helpers ---------- */
@@ -526,7 +577,95 @@
   const curDC = () => DC + (S.innateOn ? 1 : 0);
   const curAC = () => (S.mageArmor ? 15 : 12) + (S.shield ? 5 : 0);
   const now = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  function log(text, cls = "") { S.log.unshift({ t: now(), text, cls }); S.log = S.log.slice(0, 150); save(); renderLog(); }
+  /* ---------- sessions, turns, undo ---------- */
+  const today = () => new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  function newSession(title) {
+    const prev = curSession(false);
+    if (prev) { const b = lastBlock(prev); if (b && b.type === "turn" && b.status === "open") commitTurn(prev, b); }
+    const n = S.sessions.filter(x => x.n > 0).length + 1;
+    S.sessions.push({ id: Date.now(), n, title: title || "", started: `${today()} · ${now()}`, turnCount: 0, blocks: [] });
+    if (S.sessions.length > 60) S.sessions = S.sessions.slice(-60);
+    S.undo = []; S.turnSnap = null;
+  }
+  function curSession(create = true) {
+    let s = S.sessions[S.sessions.length - 1];
+    if ((!s || s.n === 0) && create) { newSession(""); s = S.sessions[S.sessions.length - 1]; }
+    return s || null;
+  }
+  const lastBlock = s => s && s.blocks[s.blocks.length - 1];
+  function commitTurn(s, b) {
+    b.status = "done"; b.end = now();
+    if (!b.entries.length && s.blocks[s.blocks.length - 1] === b) { s.blocks.pop(); s.turnCount = Math.max(0, (s.turnCount || 1) - 1); return false; }
+    return true;
+  }
+  const openTurn = () => { const s = curSession(false); const b = lastBlock(s); return b && b.type === "turn" && b.status === "open" ? b : null; };
+  function log(text, cls = "") {
+    const s = curSession();
+    let b = lastBlock(s);
+    if (!b || (b.type === "turn" && b.status !== "open")) { b = { type: "off", entries: [] }; s.blocks.push(b); }
+    b.entries.push({ t: now(), text, cls });
+    save(); renderLog();
+  }
+  // snapshots cover everything except history and the undo machinery itself
+  function snapState() { const { sessions, undo, turnSnap, log: _l, ...rest } = S; return JSON.stringify(rest); }
+  function restoreState(json) { const keep = { sessions: S.sessions, undo: S.undo, turnSnap: S.turnSnap, manual: S.manual }; S = Object.assign(fresh(), JSON.parse(json), keep); }
+  function pushUndo(label) {
+    const s = curSession(), b = lastBlock(s);
+    S.undo.push({ label, snap: snapState(), mark: { sid: s.id, blocks: s.blocks.length, n: b ? b.entries.length : 0 } });
+    if (S.undo.length > 15) S.undo.shift();
+  }
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._h); toast._h = setTimeout(() => t.classList.remove("show"), 2200); }
+  function undoLast() {
+    const u = S.undo.pop(); if (!u) return;
+    const s = curSession();
+    restoreState(u.snap);
+    if (u.mark.sid === s.id) {
+      s.blocks.length = Math.min(s.blocks.length, u.mark.blocks);
+      const b = lastBlock(s); if (b && u.mark.blocks > 0) b.entries.length = Math.min(b.entries.length, u.mark.n);
+    }
+    save(); renderAll(); toast(`Undone: ${u.label}`);
+  }
+  function startTurn() {
+    const s = curSession(), open = openTurn();
+    if (open) commitTurn(s, open);
+    if (S.shield) { S.shield = false; log("Shield ends (start of your turn)"); }
+    S.turnSnap = snapState(); S.undo = [];
+    s.turnCount = (s.turnCount || 0) + 1;
+    s.blocks.push({ type: "turn", n: s.turnCount, status: "open", start: now(), entries: [] });
+    save(); renderAll(); toast(`Turn ${s.turnCount} started`);
+  }
+  function endTurn() {
+    const b = openTurn(); if (!b) return;
+    const kept = commitTurn(curSession(), b); S.turnSnap = null; S.undo = [];
+    save(); renderAll(); toast(kept ? `Turn ${b.n} committed` : `Turn ${b.n} had no actions, so it wasn't kept`);
+  }
+  function resetTurnSheet() {
+    const b = openTurn(); if (!b || !S.turnSnap) return;
+    openSheet(`<h3>Reset turn ${b.n}?</h3><div class="sub">Puts slots, Sorcery Points, HP, Tides, Innate Sorcery and everything else back to how they were when this turn started, and clears this turn's ${b.entries.length} log entr${b.entries.length === 1 ? "y" : "ies"}. The turn stays open so you can play it again.</div><div class="opt"><button class="btn primary" id="rtGo">Reset turn</button><button class="btn" id="rtNo">Cancel</button></div>`);
+    $("rtNo").onclick = closeSheet;
+    $("rtGo").onclick = () => {
+      const t = openTurn();
+      restoreState(S.turnSnap); S.undo = [];
+      if (t) t.entries = [];
+      closeSheet(); toast(`Turn ${t ? t.n : ""} reset`);
+    };
+  }
+  function sessionSheet() {
+    const n = S.sessions.filter(x => x.n > 0).length + 1;
+    openSheet(`<h3>Start session ${n}</h3><div class="sub">Commits any open turn and starts a fresh history for tonight's game. Earlier sessions stay in the Log.</div>
+      <input class="txt" id="sessName" type="text" maxlength="60" placeholder="Name (optional), e.g. Weaverfallen" autocomplete="off">
+      <div class="opt"><button class="btn primary" id="ssGo">Start session</button></div>
+      <div class="opt"><button class="btn" id="ssRest">Start session + long rest</button><button class="btn" id="ssNo">Cancel</button></div>
+      <div class="note">Use <b>+ long rest</b> if it's a new in-game day: full HP, slots, Sorcery Points, Innate Sorcery, Hit Dice, Tides and Heroic Inspiration.</div>`);
+    const go = rest => {
+      newSession($("sessName").value.trim());
+      if (rest) { const keep = { sessions: S.sessions, undo: [], turnSnap: null, ac: S.ac, potions: S.potions, manual: S.manual }; S = Object.assign(fresh(), keep); log("Long rest: everything restored (potions unchanged). Recast Mage Armor."); }
+      closeSheet(); showTab("act"); toast(`Session ${n} started`);
+    };
+    $("ssGo").onclick = () => go(false);
+    $("ssRest").onclick = () => go(true);
+    $("ssNo").onclick = closeSheet;
+  }
 
   /* ---------- dice ----------
      Every die is an object {s: sides, v: value, tag}. In "I roll at the table" mode
@@ -612,6 +751,7 @@
 
   /* ---------- cantrips & weapon ---------- */
   function castCantrip(kind) {
+    pushUndo({ burst: "Sorcerous Burst", toll: "Toll the Dead", sliver: "Mind Sliver", dagger: "Dagger" }[kind]);
     if (kind === "burst") R = { kind: "burst", name: "Sorcerous Burst", type: $("burstType").value, atks: [attack(ATK, true)], dmg: [], spellDmg: true };
     else if (kind === "toll") R = { kind: "save", name: "Toll the Dead", saveTxt: `DC ${curDC()} Wisdom save · necrotic`, dmg: dice(1, S.hurt ? 12 : 8), spellDmg: true, after: "No damage if the target succeeds." };
     else if (kind === "sliver") R = { kind: "save", name: "Mind Sliver", saveTxt: `DC ${curDC()} Intelligence save · psychic`, dmg: dice(1, 6), spellDmg: true, after: "On a failed save, the target also subtracts 1d4 from its next saving throw before the end of your next turn." };
@@ -655,6 +795,7 @@
   function doCast(kind, lvl, subtle) {
     if (!haveSlot(lvl)) return;
     const sp = SPELLS[kind];
+    pushUndo(`${sp.name} (${lvl === 1 ? "1st" : "2nd"}-level slot${subtle ? " + Subtle" : ""})`);
     spendSlot(lvl);
     if (subtle) S.sp = Math.max(0, S.sp - 1);
     const autoSurge = !S.tides;   // Tides spent: this slotted cast recharges it and surges automatically
@@ -800,7 +941,7 @@
         h += `</div>`;
       }
     }
-    h += `<div class="opt"><button class="btn" id="doneBtn">Done</button></div>`;
+    h += `<div class="opt"><button class="btn" id="doneBtn">Done</button>${S.undo.length ? `<button class="btn" id="undoSheet">Undo this${R.slot ? " (refund slot)" : ""}</button>` : ""}</div>`;
 
     openSheet(h);
     wire();
@@ -839,6 +980,7 @@
     if ($("leapBtn")) $("leapBtn").onclick = () => { R.bolts.push(bolt(R.slot)); resolve(); showResult(); };
     if ($("surgeChk")) $("surgeChk").onclick = () => { R.surge.checked = true; R.surge.d20 = die(20); R.surge.d100 = null; resolve(); showResult(); };
     $("doneBtn").onclick = closeSheet;
+    if ($("undoSheet")) $("undoSheet").onclick = () => { R.done = true; closeSheet(); undoLast(); };
   }
 
   function commit(id, t, inp) {
@@ -872,7 +1014,7 @@
       case "ray": { let total = 0, q = false; const parts = R.rays.map((r, i) => { if (r.atk.total == null) { q = true; return `R${i + 1} ?`; } if (unconf(r.atk)) { q = true; return `R${i + 1} ${r.atk.total} unconfirmed`; } if (!r.atk.hit) return `R${i + 1} ${r.atk.total} miss`; const t = tot(r.dice); if (t == null) q = true; total += t || 0; return `R${i + 1} ${r.atk.total}→${t ?? "?"}`; }); return parts.join(", ") + ` = ${q ? "?" : total} fire`; }
       case "burst": case "weapon": { const a = R.atks[0]; if (a.total == null) return "attack not entered"; if (unconf(a)) return `${atkTxt(a)}: hit not confirmed`; if (!a.hit) return `${atkTxt(a)}: miss`; const t = tot(R.dmg); return `${atkTxt(a)}: ${t == null ? "?" : t + (R.flat || 0)} ${R.type}`; }
       case "save": { const t = tot(R.dmg); return R.saveRes === "save" ? `${R.saveTxt}: target saved, no damage` : R.saveRes === "fail" ? `${R.saveTxt}: target failed, ${t ?? "?"} damage` : `${R.saveTxt}: ${t ?? "?"} if the save failed (result not marked)`; }
-      case "charm": case "sugg": return `${R.saveTxt}${R.saveRes === "fail" ? ": it worked" : R.saveRes === "save" ? ": they resisted" : ""}`;
+      case "charm": case "sugg": return `${R.saveTxt.replace(" · Subtle", "")}${R.saveRes === "fail" ? ": it worked" : R.saveRes === "save" ? ": they resisted" : ""}`;
       default: return R.saveTxt || R.after || "";
     }
   }
@@ -911,6 +1053,7 @@
       <div class="row"><input class="numin" id="dmgIn" type="number" inputmode="numeric" min="0" placeholder="dmg" value="${prefill ?? ""}"><button class="btn primary" id="cGo">${S.manual ? "I'm rolling" : "Roll"}</button>${S.conc ? `<button class="btn" id="cDrop">Drop ${S.conc}</button>` : ""}</div>`);
     $("cGo").onclick = () => {
       const dmg = +$("dmgIn").value || 0, dc = Math.min(30, Math.max(10, Math.floor(dmg / 2)));
+      pushUndo("Concentration save");
       R = { kind: "conc", name: "Concentration save", dc, spell: S.conc, chk: check(5) };
       resolve(); save(); showResult(true);
     };
@@ -925,6 +1068,7 @@
     setTimeout(() => { try { $("amt").focus(); } catch (e) {} }, 250);
     $("apply").onclick = () => {
       const n = Math.max(0, +$("amt").value || 0);
+      pushUndo(mode === "dmg" ? `Took ${n} damage` : `Healed ${n}`);
       if (mode === "dmg") { let left = n; const fromTemp = Math.min(S.temp, left); S.temp -= fromTemp; left -= fromTemp; S.hp = Math.max(0, S.hp - left); log(`Took ${n} damage → HP ${S.hp}${S.temp ? ` (+${S.temp} temp)` : ""}`); }
       else { S.hp = Math.min(MAXHP, S.hp + n); log(`Healed ${n} → HP ${S.hp}`); }
       save(); renderTop();
@@ -952,7 +1096,7 @@
     $("cShield").onclick = () => { S.shield = !S.shield; renderAll(); };
     $("cInnate").onclick = () => {
       if (S.innateOn) { S.innateOn = false; log("Innate Sorcery ended"); }
-      else if (S.innate > 0) { S.innate--; S.innateOn = true; log(`Innate Sorcery (Bonus Action): Advantage on spell attacks, DC 14. ${S.innate} use${S.innate === 1 ? "" : "s"} left`); }
+      else if (S.innate > 0) { pushUndo("Innate Sorcery"); S.innate--; S.innateOn = true; log(`Innate Sorcery (Bonus Action): Advantage on spell attacks, DC 14. ${S.innate} use${S.innate === 1 ? "" : "s"} left`); }
       renderAll();
     };
     $("cTides").onclick = () => { S.tides = !S.tides; if (!S.tides) S.useTides = false; renderAll(); };
@@ -997,10 +1141,36 @@
     $("fSPto2").disabled = S.sp < 3;
     $("rHD").disabled = S.hd < 1;
   }
-  function renderLog() {
-    $("log").innerHTML = S.log.length ? S.log.map(e => `<div class="e ${e.cls}"><time>${e.t}</time>${esc(e.text)}</div>`).join("") : `<div class="note">No rolls yet.</div>`;
+  function renderTurnBar() {
+    const s = curSession(false), b = openTurn();
+    const named = s && s.n > 0;
+    $("tbTitle").textContent = named ? `Session ${s.n}${s.title ? ` · ${s.title}` : ""}` : "No session yet";
+    const sub = $("tbSub");
+    if (b) { sub.textContent = `Turn ${b.n} in progress · started ${b.start}`; sub.className = "live"; }
+    else { sub.textContent = named ? `${s.turnCount || 0} turn${s.turnCount === 1 ? "" : "s"} committed · ${s.started}` : "Start a session, then start your turn"; sub.className = ""; }
+    $("tbStart").textContent = b ? "Next turn" : "Start turn";
+    $("tbEnd").disabled = !b;
+    $("tbReset").disabled = !b || !S.turnSnap;
+    const u = S.undo[S.undo.length - 1];
+    $("tbUndoLbl").textContent = u ? `Last: ${u.label}` : "Nothing to undo";
+    $("tbUndo").disabled = !u;
+    $("qUndo").disabled = !u;
   }
-  let renderAll = function () { renderTop(); renderAct(); renderRes(); renderLog(); save(); };
+  function renderLog() {
+    if (!S.sessions.length) { $("log").innerHTML = `<div class="note">No history yet. Start a session, then start your turn.</div>`; return; }
+    const out = S.sessions.slice().reverse().map((s, si) => {
+      const turns = s.blocks.filter(b => b.type === "turn" && b.status === "done").length;
+      const blocks = s.blocks.map(b => {
+        const ents = b.entries.length ? b.entries.map(e => `<div class="e ${e.cls || ""}"><time>${esc(e.t)}</time>${esc(e.text)}</div>`).join("") : `<div class="none">No actions logged.</div>`;
+        if (b.type === "turn") return `<div class="blk ${b.status === "open" ? "open" : ""}"><h4>Turn ${b.n}<span>${b.status === "open" ? `in progress · ${esc(b.start)}` : `${esc(b.start)}–${esc(b.end || "")}`}</span></h4>${ents}</div>`;
+        return `<div class="blk off"><h4>Between turns</h4>${ents}</div>`;
+      }).join("") || `<div class="blk"><div class="none">No turns yet.</div></div>`;
+      const title = s.n > 0 ? `Session ${s.n}${s.title ? ` · ${esc(s.title)}` : ""}` : esc(s.title || "Earlier rolls");
+      return `<details class="sess" ${si === 0 ? "open" : ""}><summary><b>${title}</b><span>${esc(s.started)} · ${turns} turn${turns === 1 ? "" : "s"}</span></summary>${blocks}</details>`;
+    }).join("");
+    $("log").innerHTML = out;
+  }
+  let renderAll = function () { renderTop(); renderAct(); renderRes(); renderLog(); renderTurnBar(); save(); };
 
   /* ---------- wiring ---------- */
   function showTab(name) {
@@ -1023,9 +1193,15 @@
   $("tDagger").onclick = () => castCantrip("dagger");
   ["chaos", "ray", "charm", "sugg", "armor", "shield"].forEach(k => { $({ chaos: "tChaos", ray: "tRay", charm: "tCharm", sugg: "tSugg", armor: "tArmor", shield: "tShield" }[k]).onclick = () => castSheet(k); });
 
-  $("qTurn").onclick = () => { log(S.shield ? "Start of turn: Shield ends" : "Start of turn"); S.shield = false; renderAll(); };
+  $("tbStart").onclick = startTurn;
+  $("tbEnd").onclick = endTurn;
+  $("tbReset").onclick = resetTurnSheet;
+  $("tbUndo").onclick = undoLast;
+  $("qUndo").onclick = undoLast;
+  $("tbSession").onclick = sessionSheet;
+  $("logSession").onclick = sessionSheet;
   $("qConc").onclick = () => concSheet();
-  $("qPotion").onclick = () => { if (S.potions < 1) return; S.potions--; R = { kind: "potion", name: "Potion of Healing", heal: dice(2, 4) }; save(); showResult(true); };
+  $("qPotion").onclick = () => { if (S.potions < 1) return; pushUndo("Potion of Healing"); S.potions--; R = { kind: "potion", name: "Potion of Healing", heal: dice(2, 4) }; save(); showResult(true); };
   $("qChecks").onclick = () => showTab("chk");
   $("qSit").onclick = () => showTab("sit");
   $("qSurge").onclick = () => { R = { kind: "surgeq", name: "Wild Magic Surge", d100: die(100) }; showResult(true); };
@@ -1033,22 +1209,27 @@
   $("hpMinus").onclick = () => hpSheet("dmg");
   $("hpPlus").onclick = () => hpSheet("heal");
 
-  $("f1toSP").onclick = () => { S.s1--; S.sp = Math.min(MAX.sp, S.sp + 1); log("Font of Magic: 1st-level slot → 1 SP"); renderAll(); };
-  $("f2toSP").onclick = () => { S.s2--; S.sp = Math.min(MAX.sp, S.sp + 2); log("Font of Magic: 2nd-level slot → 2 SP"); renderAll(); };
-  $("fSPto1").onclick = () => { S.sp -= 2; S.s1++; log("Font of Magic (Bonus Action): 2 SP → 1st-level slot"); renderAll(); };
-  $("fSPto2").onclick = () => { S.sp -= 3; S.s2++; log("Font of Magic (Bonus Action): 3 SP → 2nd-level slot"); renderAll(); };
-  $("rHD").onclick = () => { if (S.hd < 1) return; S.hd--; R = { kind: "hd", name: "Hit Die", heal: dice(1, 6) }; save(); showResult(true); };
+  $("f1toSP").onclick = () => { pushUndo("Font of Magic: 1st slot → SP"); S.s1--; S.sp = Math.min(MAX.sp, S.sp + 1); log("Font of Magic: 1st-level slot → 1 SP"); renderAll(); };
+  $("f2toSP").onclick = () => { pushUndo("Font of Magic: 2nd slot → SP"); S.s2--; S.sp = Math.min(MAX.sp, S.sp + 2); log("Font of Magic: 2nd-level slot → 2 SP"); renderAll(); };
+  $("fSPto1").onclick = () => { pushUndo("Font of Magic: SP → 1st slot"); S.sp -= 2; S.s1++; log("Font of Magic (Bonus Action): 2 SP → 1st-level slot"); renderAll(); };
+  $("fSPto2").onclick = () => { pushUndo("Font of Magic: SP → 2nd slot"); S.sp -= 3; S.s2++; log("Font of Magic (Bonus Action): 3 SP → 2nd-level slot"); renderAll(); };
+  $("rHD").onclick = () => { if (S.hd < 1) return; pushUndo("Hit Die"); S.hd--; R = { kind: "hd", name: "Hit Die", heal: dice(1, 6) }; save(); showResult(true); };
   $("rLong").onclick = () => {
     openSheet(`<h3>Long rest?</h3><div class="sub">Restores HP, spell slots, Sorcery Points, Innate Sorcery, Hit Dice, Tides of Chaos and Heroic Inspiration. Ends Mage Armor, Shield and concentration. Potions stay as they are.</div><div class="opt"><button class="btn primary" id="lrGo">Take long rest</button><button class="btn" id="lrNo">Cancel</button></div>`);
     $("lrNo").onclick = closeSheet;
     $("lrGo").onclick = () => {
-      const keep = { log: S.log, ac: S.ac, potions: S.potions, manual: S.manual };
+      pushUndo("Long rest");
+      const keep = { sessions: S.sessions, undo: S.undo, turnSnap: S.turnSnap, ac: S.ac, potions: S.potions, manual: S.manual };
       S = Object.assign(fresh(), keep);
       log("Long rest: everything restored (potions unchanged). Recast Mage Armor.");
       closeSheet();
     };
   };
-  $("clearLog").onclick = () => { S.log = []; renderAll(); };
+  $("clearLog").onclick = () => {
+    openSheet(`<h3>Delete all history?</h3><div class="sub">Removes every session and turn from the Log. Your character's current HP, slots and resources aren't touched.</div><div class="opt"><button class="btn primary" id="dhGo">Delete history</button><button class="btn" id="dhNo">Cancel</button></div>`);
+    $("dhNo").onclick = closeSheet;
+    $("dhGo").onclick = () => { S.sessions = []; S.undo = []; S.turnSnap = null; closeSheet(); };
+  };
 
 
   /* ---------- Checks tab ---------- */
