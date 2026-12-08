@@ -44,8 +44,8 @@
   .chip.chaos.on { border-color: var(--violet); background: color-mix(in srgb, var(--violet-d) 70%, var(--panel)); }
   .chip.spent { opacity: .55; text-decoration: line-through; }
 
-  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 3px; margin-bottom: 10px; }
-  .tabs button { border: 0; background: none; padding: 9px 0; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: 12.5px; letter-spacing: -.1px; }
+  .tabs { display: flex; justify-content: space-between; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 3px; margin-bottom: 10px; }
+  .tabs button { flex: 1 1 auto; border: 0; background: none; padding: 9px 5px; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: 12.5px; letter-spacing: -.1px; }
   .tabs button.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
 
   /* sections */
@@ -206,6 +206,12 @@
   .shout { font-size: 13.5px; flex: 1; }
   .shout.good { color: var(--good); font-weight: 600; }
   .shout.bad { color: var(--bad); font-weight: 600; }
+  /* hooks */
+  .hooks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; counter-reset: hk; }
+  .hooks li { counter-increment: hk; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px 10px 40px; position: relative; font-size: 14.5px; line-height: 1.5; }
+  .hooks li::before { content: counter(hk); position: absolute; left: 12px; top: 10px; font: 600 16px Georgia, "Lora", serif; color: var(--crimson); }
+  .hooks b, .hk-gen b { color: var(--gold); font-weight: 600; }
+  .hk-gen { font-size: 15px; line-height: 1.55; min-height: 44px; }
   /* turns & sessions */
   .turnbar { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; }
   .tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -280,6 +286,7 @@
       <button data-tab="sit">Situations</button>
       <button data-tab="res">Tracker</button>
       <button data-tab="log">Log</button>
+      <button data-tab="hook">Hooks</button>
     </nav>
   </div>
 </header>
@@ -491,6 +498,21 @@
         </ol>
       </div>
     </details>
+  </div>
+
+  <!-- HOOKS -->
+  <div id="tab-hook" class="hidden">
+    <div class="sec">
+      <h2>Plot hooks <span>Forgotten Realms mad libs</span></h2>
+      <div class="card">
+        <div class="hk-gen" id="hkGen"><span class="note">Tap the button for a random mix of factions, monsters, rulers, cities and beasts.</span></div>
+        <div class="opt"><button class="btn primary" id="hkRoll">Roll a new hook</button><button class="btn" id="hkCopy" disabled>Copy it</button></div>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>The list <span>12 hooks</span></h2>
+      <ol class="hooks" id="hkList"></ol>
+    </div>
   </div>
   <!-- RESOURCES -->
   <div id="tab-res" class="hidden">
@@ -1175,7 +1197,7 @@
   /* ---------- wiring ---------- */
   function showTab(name) {
     document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
-    ["act", "chk", "sit", "res", "log"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== name));
+    ["act", "chk", "sit", "res", "log", "hook"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== name));
     try { window.scrollTo({ top: 0 }); } catch (e) {}
   }
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
@@ -1365,6 +1387,40 @@
   $("ckFail").onclick = () => { ck.res = ck.res === "fail" ? null : "fail"; renderChecks(); };
   $("ckClear").onclick = () => { ckReset(false); renderChecks(); renderTop(); };
 
+
+  /* ---------- Hooks tab ---------- */
+  const HOOKS = [
+    ["Red Wizard", "hags", "Lords of Waterdeep", "siphon the wellspring of the Weave", "out of", "Waterdeep", "sewer rats"],
+    ["Zhentarim", "doppelgängers", "Council of Four in Baldur's Gate", "drain the life force", "out of", "Elturel", "toads"],
+    ["Cult of the Dragon", "vampire spawn", "Hidden Lords of Mulmaster", "bleed the warmth from every hearth", "in", "Mulmaster", "newts"],
+    ["Kraken Society", "kuo-toa", "High Captains of Luskan", "wash the souls", "out of", "Luskan", "mud eels"],
+    ["Shadow Thieves", "rakshasas", "Council of Six in Athkatla", "leech the luck", "out of", "Athkatla", "skinks"],
+    ["Xanathar's Guild", "mind flayers", "Lord Protector of Neverwinter", "harvest the dreams", "out of", "Neverwinter", "bullfrogs"],
+    ["Black Earth", "gnolls", "Masked Lords of Waterdeep", "sap the growing season", "out of", "Red Larch", "swamp rats"],
+    ["Church of Bane", "cambions", "First Lord of Hillsfar", "wring the hope", "out of", "Hillsfar", "garter snakes"],
+    ["Cult of Orcus", "wights", "Pasha's court in Calimport", "steal the breath of the newborn", "in", "Memnon", "geckos"],
+    ["Shade", "shadow mastiffs", "Hulorn of Selgaunt", "drink the daylight", "out of", "Selgaunt", "bog lizards"],
+    ["Iron Throne", "duergar", "Grand Dukes of Baldur's Gate", "siphon the river's magic", "out of", "Baldur's Gate", "dock rats"],
+    ["Eldreth Veluuthra", "dryads", "High Lady of Silverymoon", "draw the life force", "out of", "Everlund", "leech-ridden toads"]
+  ];
+  const hookHTML = h => `There is a cabal of <b>${esc(h[0])}</b> <b>${esc(h[1])}</b> working with the <b>${esc(h[2])}</b> to <b>${esc(h[3])}</b> ${h[4]} <b>${esc(h[5])}</b> and turn its children into <b>${esc(h[6])}</b>.`;
+  const hookText = h => `There is a cabal of ${h[0]} ${h[1]} working with the ${h[2]} to ${h[3]} ${h[4]} ${h[5]} and turn its children into ${h[6]}.`;
+  $("hkList").innerHTML = HOOKS.map(h => `<li>${hookHTML(h)}</li>`).join("");
+  let hkCur = null;
+  const pick = (i, not) => { let v; do { v = HOOKS[Math.floor(Math.random() * HOOKS.length)]; } while (not && v === not && HOOKS.length > 1); return v; };
+  $("hkRoll").onclick = () => {
+    // mix columns from different hooks; keep the ruler with its own target city half the time
+    const a = pick(), b = pick(), c = pick(), dd = pick(), e = pick();
+    const city = Math.random() < 0.5 ? c : e;
+    hkCur = [a[0], b[1], c[2], dd[3], dd[4], city[5], pick()[6]];
+    $("hkGen").innerHTML = hookHTML(hkCur);
+    $("hkCopy").disabled = false; $("hkCopy").textContent = "Copy it";
+  };
+  $("hkCopy").onclick = async () => {
+    if (!hkCur) return;
+    try { await navigator.clipboard.writeText(hookText(hkCur)); $("hkCopy").textContent = "Copied ✓"; }
+    catch (e) { $("hkCopy").textContent = "Copy blocked: select the text"; }
+  };
   /* ---------- Situations: Shield calculator ---------- */
   function shieldCalc() {
     const v = $("shIn").value, out = $("shOut");
