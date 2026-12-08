@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16120f">
+<title>Spencer Rome · Turn Tracker</title>
+<meta name="claude:search" content="A mobile turn tracker for a level 3 Wild Magic sorcerer in D&amp;D 2024. Roll in the app or type in physical table dice, and it works out hits, damage, Chaos Bolt leaps, surge checks, saves and skill checks against a DC. Also tracks spell slots, sorcery points and Tides of Chaos, with situation playbooks for being attacked, hit or hurt. Dark ink-and-violet digital character sheet with a dice roller.">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #16120f; --panel: #211b17; --panel2: #2a231e; --line: #3a312a;
+    --text: #f1e9dd; --muted: #a8998a; --dim: #6f6358;
+    --crimson: #c0395f; --crimson-d: #7a1f3d; --violet: #8b78e6; --violet-d: #3d3270;
+    --gold: #e0b65a; --good: #6fbf8a; --bad: #e0675a;
+    --r: 12px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.4 -apple-system, "Inter", "Segoe UI", Roboto, sans-serif; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 12px; }
+
+  /* header */
+  header { position: sticky; top: 0; z-index: 20; background: linear-gradient(var(--bg) 85%, transparent); padding-top: calc(8px + env(safe-area-inset-top)); }
+  .title { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 2px 8px; }
+  .title h1 { margin: 0; font: 600 20px/1.1 Georgia, "Lora", serif; letter-spacing: .3px; }
+  .title small { color: var(--muted); font-size: 12px; }
+  .vitals { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 6px; }
+  .vital { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 8px; text-align: center; }
+  .vital .k { font-size: 10px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+  .vital .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .vital .v small { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .vital.hp { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px; }
+  .vital.hp .mid { flex: 1; }
+  .vital.hp button { width: 34px; height: 40px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); font-size: 20px; font-weight: 700; }
+  .hp-low .v { color: var(--bad); }
+
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 6px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 11px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .chip.on { color: var(--text); border-color: var(--crimson); background: color-mix(in srgb, var(--crimson-d) 55%, var(--panel)); }
+  .chip.chaos.on { border-color: var(--violet); background: color-mix(in srgb, var(--violet-d) 70%, var(--panel)); }
+  .chip.spent { opacity: .55; text-decoration: line-through; }
+
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 3px; margin-bottom: 10px; }
+  .tabs button { border: 0; background: none; padding: 9px 0; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: 12.5px; letter-spacing: -.1px; }
+  .tabs button.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+
+  /* sections */
+  .sec { margin: 4px 0 14px; }
+  .sec h2 { font: 600 12px/1 -apple-system, "Inter", sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); margin: 0 0 8px 2px; display: flex; justify-content: space-between; }
+  .sec h2 span { letter-spacing: .2px; text-transform: none; font-weight: 500; color: var(--dim); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .acs { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+  .acs button { padding: 8px 0; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 14px; }
+  .acs button.on { background: var(--crimson-d); border-color: var(--crimson); }
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .tog { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel2); font-size: 13px; }
+  .tog.on { border-color: var(--crimson); background: color-mix(in srgb, var(--crimson-d) 45%, var(--panel2)); }
+  .tog.chaos.on { border-color: var(--violet); background: color-mix(in srgb, var(--violet-d) 65%, var(--panel2)); }
+  .tog i { font-style: normal; font-size: 11px; color: var(--muted); }
+  .tog[disabled] { opacity: .4; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { text-align: left; border: 1px solid var(--line); background: var(--panel); border-radius: var(--r); padding: 10px; min-height: 76px; display: flex; flex-direction: column; gap: 3px; position: relative; }
+  .tile b { font-size: 15px; }
+  .tile .s { font-size: 12px; color: var(--muted); }
+  .tile .cost { position: absolute; top: 9px; right: 9px; font-size: 10px; font-weight: 700; letter-spacing: .5px; padding: 2px 6px; border-radius: 6px; background: var(--panel2); color: var(--muted); }
+  .tile.l1 .cost { background: var(--crimson-d); color: #fff; }
+  .tile.l2 .cost { background: var(--violet-d); color: #fff; }
+  .tile.chaos { border-color: color-mix(in srgb, var(--violet) 45%, var(--line)); }
+  .tile:active { transform: scale(.98); }
+  .tile[aria-disabled="true"] { opacity: .45; }
+  select.inline { background: var(--panel2); border: 1px solid var(--line); border-radius: 7px; padding: 3px 6px; font-size: 12px; margin-top: 2px; }
+
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .btn { border: 1px solid var(--line); background: var(--panel2); border-radius: 10px; padding: 10px 8px; font-weight: 600; font-size: 13px; }
+  .btn.primary { background: var(--crimson-d); border-color: var(--crimson); }
+  .btn.chaos { background: var(--violet-d); border-color: var(--violet); }
+  .btn[disabled] { opacity: .4; }
+
+  /* resources */
+  .res { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+  .res:last-child { border-bottom: 0; }
+  .res .lab { font-size: 14px; }
+  .res .lab small { display: block; color: var(--muted); font-size: 11.5px; }
+  .pips { display: flex; gap: 6px; }
+  .pip { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--crimson); background: var(--crimson); padding: 0; }
+  .pip.off { background: transparent; border-color: var(--dim); }
+  .pip.extra { border-style: dashed; }
+  .pips.violet .pip { border-color: var(--violet); background: var(--violet); }
+  .pips.violet .pip.off { background: transparent; border-color: var(--dim); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ref { font-size: 13px; color: var(--muted); }
+  .ref b { color: var(--text); }
+  .ref p { margin: 0 0 7px; }
+
+  /* log */
+  .log { display: flex; flex-direction: column; gap: 6px; }
+  .log .e { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+  .log .e time { color: var(--dim); font-size: 11px; float: right; }
+  .log .e.surge { border-color: var(--violet); }
+
+  /* sheet */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 40; display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--panel); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; max-height: 88vh; overflow-y: auto; transform: translateY(105%); transition: transform .22s ease; padding: 6px 0 calc(16px + env(safe-area-inset-bottom)); }
+  .sheet { visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
+  .sheet.open { transform: translateY(0); visibility: visible; transition: transform .22s ease, visibility 0s; }
+  .scrim.open { display: block; }
+  .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 4px auto 10px; }
+  .sheet h3 { margin: 0 0 2px; font: 600 20px Georgia, "Lora", serif; }
+  .sheet .sub { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .opt { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+  .opt button { flex: 1; min-width: 70px; }
+  .opt button.on { background: var(--crimson-d); border-color: var(--crimson); }
+
+  .result { border: 1px solid var(--line); background: var(--panel2); border-radius: var(--r); padding: 10px; margin: 8px 0; }
+  .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .big { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .verdict { font-weight: 700; font-size: 14px; padding: 2px 8px; border-radius: 6px; }
+  .verdict.hit { background: color-mix(in srgb, var(--good) 25%, transparent); color: var(--good); }
+  .verdict.miss { background: color-mix(in srgb, var(--bad) 22%, transparent); color: var(--bad); }
+  .verdict.crit { background: color-mix(in srgb, var(--gold) 25%, transparent); color: var(--gold); }
+  .dice { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .die { min-width: 40px; height: 40px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); font-weight: 700; font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; padding: 0 6px; }
+  .die small { font-size: 9px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .die.sel { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 45%, transparent); }
+  .die.drop { opacity: .35; text-decoration: line-through; }
+  .die.max { color: var(--gold); }
+  .die.low { color: var(--bad); }
+  .die.typer { border-color: var(--violet); }
+  .note { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  .note b { color: var(--text); }
+  .surgebox { border: 1px dashed var(--violet); border-radius: 10px; padding: 9px 10px; margin-top: 8px; background: color-mix(in srgb, var(--violet-d) 30%, transparent); font-size: 13.5px; }
+  .surgebox b { color: var(--violet); }
+  .types { display: flex; gap: 6px; margin-top: 6px; }
+  .types button { flex: 1; }
+  .types button.on { background: var(--violet-d); border-color: var(--violet); }
+  .numin { width: 80px; padding: 9px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); text-align: center; font-size: 16px; }
+  .hidden { display: none !important; }
+  /* checks */
+  .sect2 { font-size: 11px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; color: var(--gold); padding-bottom: 5px; margin: 14px 0 8px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); }
+  .card > .sect2:first-child { margin-top: 2px; }
+  .chkgrid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
+  .chk { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 7px 10px; text-align: left; background: var(--panel2); border: 1px solid var(--line); border-radius: 9px; }
+  .chk .nm { font-size: 14px; font-weight: 600; line-height: 1.12; }
+  .chk .nm em { display: block; font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--dim); margin-top: 2px; }
+  .chk .mv { flex: none; font-size: 16px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chk.prof { border-color: var(--crimson-d); }
+  .chk.prof .mv { color: var(--crimson); }
+  .chk.on { background: var(--violet); border-color: var(--violet); }
+  .chk.on .nm, .chk.on .mv { color: #140f26; }
+  .chk.on .nm em { color: #2d2457; }
+  .ckread { text-align: center; padding: 6px 0 10px; }
+  .ckread .n { font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ckread .n.empty { color: var(--line); }
+  .ckread .lab { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .ckread .math { font-size: 12.5px; color: var(--dim); margin-top: 3px; }
+  .ckread .math b { color: var(--text); }
+  .seg3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg3 button { border: 0; background: none; padding: 8px 0; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 13px; }
+  .seg3 button.on { background: var(--crimson-d); color: #fff; }
+  .seg3.locked { opacity: .5; pointer-events: none; }
+  .flab { font-size: 12px; color: var(--muted); margin: 10px 2px 5px; }
+  .faces { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 5px; }
+  .faces button { height: 42px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .faces button.on { background: var(--gold); color: #1d1405; border-color: var(--gold); }
+  .faces button.n1 { color: var(--bad); }
+  .faces button.n20 { color: var(--gold); }
+  .faces button.on.n1, .faces button.on.n20 { color: #1d1405; }
+  .dcrow { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .dcrow span:first-child { flex: 1; }
+  .dcrow select { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 16px; color: var(--text); }
+  .dcrow select.live { border-color: var(--gold); }
+  .fx { display: flex; align-items: center; gap: 9px; padding: 8px 11px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
+  .fx .t { flex: 1; font-size: 12px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+  .fx .v { font-size: 17px; font-weight: 700; min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+  .fx.sum { border-color: var(--violet); background: color-mix(in srgb, var(--violet-d) 45%, var(--panel2)); }
+  .fx.sum .t, .fx.sum .v { color: var(--violet); }
+  .fx.none { border-style: dashed; }
+  .fx.none .t { color: var(--dim); }
+  /* situations */
+  details.sit { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); margin-bottom: 8px; overflow: hidden; }
+  details.sit > summary { list-style: none; cursor: pointer; padding: 13px 12px; display: flex; align-items: center; gap: 10px; min-height: 50px; }
+  details.sit > summary::-webkit-details-marker { display: none; }
+  details.sit > summary b { flex: 1; font: 600 17px Georgia, "Lora", serif; }
+  details.sit > summary span { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--dim); text-align: right; }
+  details.sit > summary::after { content: "+"; color: var(--dim); font-size: 18px; flex: none; }
+  details.sit[open] > summary::after { content: "\2212"; }
+  details.sit[open] > summary { border-bottom: 1px solid var(--line); }
+  .sbody { padding: 10px 12px 12px; font-size: 14px; line-height: 1.5; }
+  .sbody p { margin: 0 0 8px; }
+  .sbody ol, .sbody ul { margin: 0 0 6px; padding-left: 20px; }
+  .sbody li { margin-bottom: 7px; }
+  .sbody li b { color: var(--text); }
+  .sbody .mini { border-left: 3px solid var(--violet); background: color-mix(in srgb, var(--violet-d) 30%, transparent); padding: 7px 10px; border-radius: 0 8px 8px 0; font-size: 13px; margin-top: 8px; }
+  .sit-t { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 8px; font-variant-numeric: tabular-nums; }
+  .sit-t th { text-align: left; font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 4px 6px; }
+  .sit-t td { border-bottom: 1px solid var(--line); padding: 5px 6px; vertical-align: top; }
+  .sit-t td:last-child { text-align: right; white-space: nowrap; }
+  .calc { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin-bottom: 10px; }
+  .calc label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 5px; }
+  .shout { font-size: 13.5px; flex: 1; }
+  .shout.good { color: var(--good); font-weight: 600; }
+  .shout.bad { color: var(--bad); font-weight: 600; }
+  /* table-dice mode */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 3px; }
+  .seg button { border: 0; background: none; padding: 10px 4px; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: 14px; }
+  .seg button.on { background: var(--crimson-d); color: #fff; box-shadow: inset 0 0 0 1px var(--crimson); }
+  .die.mi { padding: 0; min-width: 50px; height: 50px; cursor: text; }
+  .die.mi input { width: 48px; height: 30px; border: 0; background: transparent; text-align: center; font-size: 19px; font-weight: 700; color: var(--text); padding: 0; font-variant-numeric: tabular-nums; }
+  .die.mi input::placeholder { color: var(--dim); font-weight: 500; }
+  .die.mi input:focus { outline: none; }
+  .die.mi:focus-within { border-color: var(--gold); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 40%, transparent); }
+  .die.mi.empty { border-style: dashed; border-color: var(--crimson); }
+  .die.mi.bad { border-color: var(--bad); border-style: solid; }
+  .verdict.pend { color: var(--muted); background: var(--panel); }
+  .vbtn { border: 0; cursor: pointer; }
+  .vbtn small { font-size: 10px; font-weight: 600; opacity: .75; margin-left: 3px; }
+  .confirm { margin-top: 8px; padding: 8px 10px; border: 1px dashed var(--gold); border-radius: 10px; background: color-mix(in srgb, var(--gold) 8%, transparent); font-size: 13.5px; }
+  .confirm .opt { margin: 6px 0 0; }
+  .btn.hitb { border-color: var(--good); color: var(--good); }
+  .btn.missb { border-color: var(--bad); color: var(--bad); }
+  .btn.hitb.on { background: color-mix(in srgb, var(--good) 25%, var(--panel2)); }
+  .btn.missb.on { background: color-mix(in srgb, var(--bad) 22%, var(--panel2)); }
+  .tablenote { border-left: 3px solid var(--gold); padding: 6px 9px; margin-top: 8px; font-size: 13px; color: var(--text); background: color-mix(in srgb, var(--gold) 10%, transparent); border-radius: 0 8px 8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="title"><h1>Spencer Rome</h1><small>Wild Magic Sorcerer 3</small></div>
+    <div class="vitals">
+      <div class="vital hp" id="hpBox">
+        <button id="hpMinus" aria-label="Damage">−</button>
+        <div class="mid"><div class="k">HP</div><div class="v" id="hpV">29<small>/29</small></div></div>
+        <button id="hpPlus" aria-label="Heal">+</button>
+      </div>
+      <div class="vital"><div class="k">AC</div><div class="v" id="acV">12</div></div>
+      <div class="vital"><div class="k">Atk</div><div class="v">+5</div></div>
+      <div class="vital"><div class="k">DC</div><div class="v" id="dcV">13</div></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="act" class="on">Turn</button>
+      <button data-tab="chk">Checks</button>
+      <button data-tab="sit">Situations</button>
+      <button data-tab="res">Tracker</button>
+      <button data-tab="log">Log</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- TURN -->
+  <div id="tab-act">
+    <div class="sec">
+      <h2>Dice <span id="modeNote">the app rolls for you</span></h2>
+      <div class="seg" id="modeSeg">
+        <button data-m="auto">App rolls</button>
+        <button data-m="manual">I roll at the table</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>This roll <span id="tgtNote">the DM confirms hits</span></h2>
+      <div class="card">
+        <div class="toggles" style="margin-top:0">
+          <button class="tog" id="togAdv"><span>Advantage</span><i>other source</i></button>
+          <button class="tog" id="togDis"><span>Disadvantage</span><i>cover, prone…</i></button>
+          <button class="tog chaos" id="togTides"><span>Use Tides</span><i>next d20</i></button>
+          <button class="tog" id="togHurt"><span>Target hurt</span><i>Toll → d12</i></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Cantrips <span>free</span></h2>
+      <div class="tiles">
+        <button class="tile" id="tBurst"><b>Sorcerous Burst</b><span class="s">+5 · 1d8, 8s add a d8 · 120 ft</span>
+          <select class="inline" id="burstType" aria-label="Damage type">
+            <option>Fire</option><option>Cold</option><option>Lightning</option><option>Thunder</option><option>Acid</option><option>Poison</option><option>Necrotic</option><option>Psychic</option>
+          </select>
+        </button>
+        <button class="tile" id="tToll"><b>Toll the Dead</b><span class="s" id="tollSub">Wis save · 1d8 necrotic · 60 ft</span></button>
+        <button class="tile" id="tSliver"><b>Mind Sliver</b><span class="s">Int save · 1d6 psychic, −1d4 next save</span></button>
+        <button class="tile" id="tDagger"><b>Dagger</b><span class="s">+4 · 1d4+2 piercing · thrown 20/60</span></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Spells <span>Sorcerer spells with a slot can surge</span></h2>
+      <div class="tiles">
+        <button class="tile l1 chaos" id="tChaos"><span class="cost">1st+</span><b>Chaos Bolt</b><span class="s">+5 · 2d8+1d6 · doubles leap</span></button>
+        <button class="tile l2" id="tRay"><span class="cost">2nd</span><b>Scorching Ray</b><span class="s">3 rays · +5 · 2d6 fire each</span></button>
+        <button class="tile l1" id="tCharm"><span class="cost">1st+</span><b>Charm Person</b><span class="s">Wis save · 1 hr · Subtle-able</span></button>
+        <button class="tile l2" id="tSugg"><span class="cost">2nd</span><b>Suggestion</b><span class="s">Wis save · Conc · Subtle-able</span></button>
+        <button class="tile l1" id="tArmor"><span class="cost">1st</span><b>Mage Armor</b><span class="s">AC 15 for 8 hours</span></button>
+        <button class="tile l1" id="tShield"><span class="cost">1st</span><b>Shield</b><span class="s">Reaction · +5 AC to your turn</span></button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Quick</h2>
+      <div class="quick">
+        <button class="btn" id="qTurn">Start my turn</button>
+        <button class="btn" id="qConc">Conc. save</button>
+        <button class="btn" id="qPotion">Potion</button>
+        <button class="btn" id="qChecks">Checks &amp; saves</button>
+        <button class="btn" id="qSit">Situations</button>
+        <button class="btn chaos" id="qSurge">Surge d100</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- CHECKS -->
+  <div id="tab-chk" class="hidden">
+    <div class="sec">
+      <h2>What are you rolling? <span id="ckPicked">nothing picked</span></h2>
+      <div class="card">
+        <div class="sect2">Saving throws</div><div class="chkgrid" id="grpSaves"></div>
+        <div class="sect2">Ability checks</div><div class="chkgrid" id="grpAbil"></div>
+        <div class="sect2">Skills</div><div class="chkgrid" id="grpSkills"></div>
+        <div class="sect2">Tools</div><div class="chkgrid" id="grpTools"></div>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>The roll <span id="ckModeNote"></span></h2>
+      <div class="card">
+        <div class="ckread"><span class="n" id="ckTotal">–</span><div class="lab" id="ckLab">Total</div><div class="math" id="ckMath">Pick a check above, then the d20 you rolled</div></div>
+        <div class="seg3" id="ckMode">
+          <button data-ckm="norm">Normal</button><button data-ckm="adv">Advantage</button><button data-ckm="dis">Disadvantage</button>
+        </div>
+        <button class="tog chaos" id="ckTides" style="width:100%;margin-top:6px"><span>Spend Tides of Chaos</span><i>Advantage · declare before rolling</i></button>
+        <div id="ckFaces"></div>
+        <div class="dcrow"><span>DC, if the DM says it</span><span class="verdict" id="ckVerdict"></span><select id="ckDC" aria-label="DC"></select></div>
+        <div class="confirm hidden" id="ckAsk"><span></span><div class="opt"><button class="btn hitb" id="ckPass">Success</button><button class="btn missb" id="ckFail">Failure</button></div></div>
+        <div class="sect2" style="margin-top:12px">The formula</div>
+        <div id="ckFormula"></div>
+        <div class="opt">
+          <button class="btn" id="ckRoll">Roll it for me</button>
+          <button class="btn chaos" id="ckHero">Heroic reroll</button>
+        </div>
+        <div class="opt"><button class="btn primary" id="ckLog">Log this roll</button><button class="btn" id="ckClear">Clear</button></div>
+        <div class="note"><b>Rule:</b> a natural 20 only auto-succeeds on an <b>attack roll</b>. On a check or a save it's just a 20, so add the modifier and compare to the DC. A natural 1 works the same way.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SITUATIONS -->
+  <div id="tab-sit" class="hidden">
+    <div class="note" style="margin:0 2px 10px">Open the one that matches what's happening. Numbers are Spencer's at level 3: AC 12 (15 Mage Armor, 20 Shield), 29 HP, spell attack +5, DC 13.</div>
+
+    <details class="sit"><summary><b>Attacked?</b><span>stop it landing</span></summary>
+      <div class="sbody">
+        <p>Your defenses come in layers. Work down the list.</p>
+        <ol>
+          <li><b>Mage Armor, every day, before anything happens.</b> One 1st-level slot buys 8 hours of AC 15. Without it you're at AC 12, and a typical +5 attacker hits you 70% of the time instead of 55%.</li>
+          <li><b>Distance.</b> Your damage reaches 120 ft (Sorcerous Burst, Chaos Bolt, Scorching Ray). Stand where melee enemies have to spend a whole turn reaching you. Behind the front line is home.</li>
+          <li><b>Go first.</b> Initiative +4 with Alert. If an ally rolled higher and you need to act before the enemy, swap with them right after Initiative.</li>
+          <li><b>Shield (reaction, 1st slot).</b> This is your answer to "that hit me." See <b>Hit?</b> below.</li>
+          <li><b>Take the attacker out of the fight.</b> Suggestion ("lay down your weapon and walk away") or Charm Person. A charmed creature can't attack you. Charm Person gets Advantage on the save if you're fighting it, so it's better before swords come out.</li>
+          <li><b>Dodge (your Action).</b> A last resort when you're cornered. Attacks against you have Disadvantage, and you get Advantage on Dex saves, until your next turn.</li>
+        </ol>
+        <div class="mini"><b>Saves against spells and breath:</b> Con +5, Cha +5, Dex +2, Wis +0. Spend <b>Tides of Chaos</b> on a save you can't afford to fail. Then cast a slotted spell to get it back, with an automatic surge.</div>
+      </div>
+    </details>
+
+    <details class="sit"><summary><b>Hit?</b><span>Shield · concentration</span></summary>
+      <div class="sbody">
+        <p>You get one Reaction per round. Shield is the reaction to save it for.</p>
+        <div class="calc">
+          <label for="shIn">Their attack total, if the DM tells you (you know your own AC)</label>
+          <div class="row"><input class="numin" id="shIn" type="number" inputmode="numeric" placeholder="–"><span id="shOut" class="shout">Enter the number the DM says hit you.</span></div>
+        </div>
+        <ol>
+          <li><b>If the DM only says "that hits,"</b> Shield is a gamble. It turns the hit into a miss only if the attack beat your AC by 4 or less.</li>
+          <li><b>Shield works on the attack that triggered it.</b> If their total is 15–19 against your AC 15, Shield turns the hit into a miss. At 20 or more it still hits, but the +5 lasts until your next turn and covers every other attack that round.</li>
+          <li><b>Magic Missile?</b> Shield blocks all of it.</li>
+          <li><b>Concentrating on Suggestion?</b> Make a Con save at +5. The DC is 10, or half the damage if that's higher.
+            <table class="sit-t"><tr><td>Damage up to 21 (DC 10)</td><td>80%</td></tr><tr><td>Damage 24 (DC 12)</td><td>70%</td></tr><tr><td>with Tides of Chaos (Advantage)</td><td>96% / 91%</td></tr></table>
+            If you fail by a little, Heroic Inspiration lets you reroll the d20.</li>
+          <li><b>Each hit that gets through means another concentration save.</b> That's the real cost of standing in reach.</li>
+        </ol>
+        <div class="mini"><b>Shield and a surge.</b> Shield is a slotted Sorcerer spell, so it can surge. If Tides of Chaos is spent, casting Shield surges automatically and gives Tides back.</div>
+      </div>
+    </details>
+
+    <details class="sit"><summary><b>Hurt?</b><span>getting HP back</span></summary>
+      <div class="sbody">
+        <ol>
+          <li><b>Bloodied at 14 HP or less.</b> The HP number turns red. Stop trading hits and get out of reach.</li>
+          <li><b>Potion of Healing</b> takes a Bonus Action: 2d4+2, about 7 HP. You carry 3. You can drink one and still cast a spell with your Action.</li>
+          <li><b>Short rest:</b> spend Hit Dice, 3d6 in all, each healing 1d6+3 (about 6.5).</li>
+          <li><b>Make them stop.</b> Subtle Suggestion on the thing hitting you ("Fall back and guard the door") removes an attacker without anyone seeing you cast.</li>
+          <li><b>Get out of reach.</b> You have no bonus-action Disengage. Leaving a melee enemy's reach provokes an opportunity attack, unless you use your Action to Disengage, so plan your exits a turn early.</li>
+          <li><b>Healer's Kit</b> stabilizes a dying ally without a Medicine check. It won't heal you.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="sit"><summary><b>Planning your turn?</b><span>slots · action economy</span></summary>
+      <div class="sbody">
+        <p><b>The 2024 rule that shapes everything:</b> you can spend only <b>one spell slot per turn</b> on casting. A leveled spell plus a cantrip is fine. Two leveled spells is not.</p>
+        <table class="sit-t">
+          <tr><th>Turn</th><th>Uses</th><th>Typical vs AC 14</th></tr>
+          <tr><td>Steady: Sorcerous Burst</td><td>nothing</td><td>≈ 3 (5.1 on a hit)</td></tr>
+          <tr><td>Ignite: Innate Sorcery + Scorching Ray</td><td>2nd slot, Bonus Action</td><td>≈ 17.6 (all 3 rays, Adv)</td></tr>
+          <tr><td>Chaos: Chaos Bolt</td><td>1st slot</td><td>≈ 7.5, 12.5% to leap</td></tr>
+          <tr><td>Chaos Bolt with Innate Sorcery</td><td>1st slot</td><td>≈ 10.5</td></tr>
+          <tr><td>Pulpit: Subtle Suggestion</td><td>2nd slot + 1 SP</td><td>one enemy out of the fight</td></tr>
+        </table>
+        <ul>
+          <li><b>Innate Sorcery first</b> in a real fight. It's a Bonus Action that lasts 10 rounds and makes every Burst, Bolt and Ray roll with Advantage. You have 2 a day.</li>
+          <li><b>Slot plan for a day:</b> 1st slots go to Mage Armor, one Shield, and two Chaos Bolts or a Charm. 2nd slots go to one Scorching Ray and one Suggestion, or two Rays in a heavy day.</li>
+          <li><b>Empowered</b> belongs on Scorching Ray (6 dice to choose from) or on a Chaos Bolt where one d8 would make a pair. It's rarely worth it on a cantrip.</li>
+          <li><b>Mind Sliver before control.</b> It hits Int, which is weak for most monsters, and takes 1d4 off their next save. Use it the turn before your own Suggestion or an ally's save spell.</li>
+          <li><b>Target choice:</b> Burst against low AC, Toll the Dead against high AC or anything already hurt (1d12).</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="sit"><summary><b>Talking your way through?</b><span>preacher · face</span></summary>
+      <div class="sbody">
+        <ol>
+          <li><b>Your skills:</b> Deception, Intimidation and Persuasion are all +5. Performance +3. Insight only +0, so you're better at selling than at reading people.</li>
+          <li><b>Subtle Suggestion</b> (2nd slot + 1 SP). No words of power, no gestures, no honey, so nobody sees you cast. Keep the suggestion to 25 words or fewer, and make it something they could see themselves doing.</li>
+          <li><b>Subtle Charm Person</b> (1st slot + 1 SP). Charmed for an hour. When it ends, they <b>know</b> they were charmed, so finish your business before then.</li>
+          <li><b>Message</b> lets you whisper to an ally across the room without the mark hearing.</li>
+          <li><b>Disguise Kit</b> proficiency: a disguise plus Deception +5 covers most cons.</li>
+          <li><b>Heroic Inspiration</b> works out of combat too. Use it on the roll that matters in the scene.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="sit"><summary><b>Wild Magic?</b><span>surges · Tides loop</span></summary>
+      <div class="sbody">
+        <ol>
+          <li><b>The surge check is your choice.</b> After a slotted Sorcerer spell (once per turn), you <i>may</i> roll a d20, and a 20 means a surge. Skip it on a turn where chaos would hurt you, like when you're surrounded or at low HP.</li>
+          <li><b>Tides of Chaos turns surges on.</b> When you spend it for Advantage, your next slotted spell surges automatically and gives Tides back. Spend it when you <i>want</i> chaos.</li>
+          <li><b>Heroic Inspiration can reroll the Surge table roll,</b> but you have to take the new result.</li>
+          <li><b>A surge that casts a spell</b> can't take Metamagic.</li>
+          <li><b>Cantrips never surge.</b> If you need a quiet turn, cast a cantrip.</li>
+        </ol>
+      </div>
+    </details>
+  </div>
+  <!-- RESOURCES -->
+  <div id="tab-res" class="hidden">
+    <div class="sec">
+      <h2>Per long rest <span>tap pips to adjust</span></h2>
+      <div class="card" id="resList"></div>
+    </div>
+    <div class="sec">
+      <h2>Font of Magic <span>SP max 3</span></h2>
+      <div class="card">
+        <div class="grid2">
+          <button class="btn" id="f1toSP">1st slot → +1 SP</button>
+          <button class="btn" id="f2toSP">2nd slot → +2 SP</button>
+          <button class="btn" id="fSPto1">2 SP → 1st slot <small>(BA)</small></button>
+          <button class="btn" id="fSPto2">3 SP → 2nd slot <small>(BA)</small></button>
+        </div>
+        <div class="note">Slots you create vanish on a long rest. Converting a slot takes no action.</div>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Rest</h2>
+      <div class="grid2">
+        <button class="btn" id="rHD">Spend Hit Die (1d6+3)</button>
+        <button class="btn primary" id="rLong">Long rest</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>Reference</h2>
+      <div class="card ref">
+        <p><b>Wild Magic Surge.</b> Once per turn, after you cast a Sorcerer spell with a slot, you may roll a d20. On a 20, roll d100 on the PHB Surge table. A surge that casts a spell can't take Metamagic.</p>
+        <p><b>Tides of Chaos.</b> Advantage on one D20 Test, declared before you roll. It comes back when you cast a slotted Sorcerer spell (that cast surges automatically) or on a long rest.</p>
+        <p><b>Innate Sorcery.</b> Bonus Action, 1 minute, 2 per long rest. Advantage on Sorcerer spell attacks, save DC 14.</p>
+        <p><b>Subtle (1 SP).</b> Cast with no verbal, somatic or material components. <b>Empowered (1 SP).</b> After a damage roll, reroll up to 3 damage dice and keep the new rolls. It stacks with Subtle.</p>
+        <p><b>Heroic Inspiration.</b> Reroll any one die right after rolling it, and keep the new roll. Comes back on a long rest.</p>
+        <p><b>Alert.</b> Initiative +4. After rolling, you can swap your Initiative with a willing ally.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div id="tab-log" class="hidden">
+    <div class="sec">
+      <h2>Roll log <span><button class="btn" id="clearLog" style="padding:4px 10px;font-size:12px">Clear</button></span></h2>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="wrap"><div class="grab"></div><div id="sheetBody"></div></div></div>
+
+<script>
+(() => {
+  /* ---------- constants ---------- */
+  const MAXHP = 29, ATK = 5, DC = 13, CHA = 3;
+  const MAX = { s1: 4, s2: 2, sp: 3, innate: 2, hd: 3, potions: 3 };
+  const CHAOS_TYPES = ["", "Acid", "Cold", "Fire", "Force", "Lightning", "Poison", "Psychic", "Thunder"];
+  const KEY = "spencer-rome-l3-v1";
+
+  const fresh = () => ({
+    hp: MAXHP, temp: 0, mageArmor: false, shield: false, innateOn: false,
+    s1: 4, s2: 2, sp: 3, innate: 2, hd: 3, potions: 3,
+    tides: true, heroic: true, conc: null,
+    ac: 13, adv: false, dis: false, useTides: false, hurt: false,
+    manual: false, log: []
+  });
+
+  let S = fresh();
+  try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+  /* ---------- helpers ---------- */
+  const $ = id => document.getElementById(id);
+  const d = n => 1 + Math.floor(Math.random() * n);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const sgn = n => (n >= 0 ? "+" : "") + n;
+  const curDC = () => DC + (S.innateOn ? 1 : 0);
+  const curAC = () => (S.mageArmor ? 15 : 12) + (S.shield ? 5 : 0);
+  const now = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  function log(text, cls = "") { S.log.unshift({ t: now(), text, cls }); S.log = S.log.slice(0, 150); save(); renderLog(); }
+
+  /* ---------- dice ----------
+     Every die is an object {s: sides, v: value, tag}. In "I roll at the table" mode
+     v starts as null and the player types the value in; nothing is ever rolled. */
+  const rv = s => (S.manual ? null : d(s));
+  const die = (s, tag = "") => ({ s, v: rv(s), tag });
+  const dice = (n, s, tag = "") => Array.from({ length: n }, () => die(s, tag));
+  const known = arr => arr.every(x => x.v != null);
+  const sum = arr => arr.reduce((t, x) => t + (x.v || 0), 0);
+  const tot = arr => (known(arr) ? sum(arr) : null);
+  function fit(arr, n, s, tag = "") { while (arr.length > n) arr.pop(); while (arr.length < n) arr.push(die(s, tag)); return arr; }
+
+  function d20(opts = {}) {
+    let adv = S.adv || !!opts.adv, dis = S.dis, usedTides = false;
+    if (S.useTides && S.tides) { adv = true; usedTides = true; S.tides = false; S.useTides = false; }
+    const mode = adv && !dis ? "adv" : dis && !adv ? "dis" : "norm";
+    return { d: dice(mode === "norm" ? 1 : 2, 20), mode, usedTides };
+  }
+  const modeLabel = m => (m === "adv" ? "Advantage" : m === "dis" ? "Disadvantage" : "");
+  function kept(r) { if (!known(r.d)) return null; const v = r.d.map(x => x.v); return r.mode === "adv" ? Math.max(...v) : r.mode === "dis" ? Math.min(...v) : v[0]; }
+  function settle(a) {
+    a.kept = kept(a);
+    if (a.kept == null) { a.total = null; a.hit = null; a.crit = false; a.fumble = false; return a; }
+    a.total = a.kept + a.bonus;
+    a.crit = a.kept === 20; a.fumble = a.kept === 1;
+    if (!a.isAtk) { a.hit = null; return a; }
+    a.hit = a.crit ? true : a.fumble ? false : a.conf === "hit" ? true : a.conf === "miss" ? false : null;
+    return a;
+  }
+  function attack(bonus, isSpell) { const r = d20({ adv: isSpell && S.innateOn }); r.bonus = bonus; r.isAtk = true; r.conf = null; return settle(r); }
+  function check(bonus) { const r = d20({}); r.bonus = bonus; r.isAtk = false; return settle(r); }
+
+  /* ---------- result model ---------- */
+  let R = null;          // current result in the sheet
+  let sel = new Set();   // selected die ids (app-rolls mode)
+  let REG = {};          // die id -> die object, rebuilt on every render
+
+  const doubles = b => b.d8.length >= 2 && b.d8[0].v != null && b.d8[0].v === b.d8[1].v;
+  const bolt = lvl => ({ atk: attack(ATK, true), lvl, typeIdx: 0, d8: [], d6: [] });
+
+  function burstFix() {
+    const a = R.atks[0];
+    if (!a.hit) { R.dmg = []; return; }
+    const base = R.dmg.filter(x => x.tag !== "burst+"), ex = R.dmg.filter(x => x.tag === "burst+");
+    fit(base, a.crit ? 2 : 1, 8, "burst");
+    for (let k = 0; k < 6; k++) {
+      const need = Math.min(CHA, base.concat(ex).filter(x => x.v === 8).length);
+      if (ex.length === need) break;
+      fit(ex, need, 8, "burst+");
+    }
+    R.dmg = base.concat(ex);
+  }
+
+  // Recompute everything that depends on dice values (hits, crits, extra dice, leaps, surges)
+  function resolve() {
+    if (!R) return;
+    if (R.atks) R.atks.forEach(settle);
+    if (R.kind === "burst") burstFix();
+    if (R.kind === "weapon") { const a = R.atks[0]; if (a.hit) fit(R.dmg, a.crit ? 2 : 1, 4); else R.dmg = []; }
+    if (R.bolts) {
+      R.bolts.forEach(b => {
+        settle(b.atk);
+        if (b.atk.hit) { fit(b.d8, b.atk.crit ? 4 : 2, 8, "type"); fit(b.d6, (b.atk.crit ? 2 : 1) * b.lvl, 6); }
+        else { b.d8.length = 0; b.d6.length = 0; }
+      });
+      for (let i = 0; i < R.bolts.length - 1; i++) if (!doubles(R.bolts[i])) { R.bolts.length = i + 1; break; }
+    }
+    if (R.rays) R.rays.forEach(r => { settle(r.atk); if (r.atk.hit) fit(r.dice, r.atk.crit ? 4 : 2, 6); else r.dice.length = 0; });
+    if (R.chk) settle(R.chk);
+    if (R.surge && !R.surge.auto && R.surge.checked) {
+      if (R.surge.d20.v === 20) { if (!R.surge.d100) R.surge.d100 = die(100); }
+      else R.surge.d100 = null;
+    }
+  }
+
+  function openSheet(html) { $("sheetBody").innerHTML = html; $("sheet").classList.add("open"); $("scrim").classList.add("open"); }
+  function closeSheet() {
+    if (R && !R.done) finalize();
+    $("sheet").classList.remove("open"); $("scrim").classList.remove("open");
+    R = null; sel.clear(); renderAll();
+  }
+  $("scrim").onclick = closeSheet;
+
+  /* ---------- cantrips & weapon ---------- */
+  function castCantrip(kind) {
+    if (kind === "burst") R = { kind: "burst", name: "Sorcerous Burst", type: $("burstType").value, atks: [attack(ATK, true)], dmg: [], spellDmg: true };
+    else if (kind === "toll") R = { kind: "save", name: "Toll the Dead", saveTxt: `DC ${curDC()} Wisdom save · necrotic`, dmg: dice(1, S.hurt ? 12 : 8), spellDmg: true, after: "No damage if the target succeeds." };
+    else if (kind === "sliver") R = { kind: "save", name: "Mind Sliver", saveTxt: `DC ${curDC()} Intelligence save · psychic`, dmg: dice(1, 6), spellDmg: true, after: "On a failed save, the target also subtracts 1d4 from its next saving throw before the end of your next turn." };
+    else if (kind === "dagger") R = { kind: "weapon", name: "Dagger", type: "piercing", atks: [attack(4, false)], dmg: [], flat: 2 };
+    R.slot = 0; resolve(); save(); showResult(true);
+  }
+
+  /* ---------- slotted spells ---------- */
+  const haveSlot = l => (l === 1 ? S.s1 > 0 : S.s2 > 0);
+  const spendSlot = l => { if (l === 1) S.s1--; else S.s2--; };
+  const SPELLS = {
+    chaos: { name: "Chaos Bolt", levels: [1, 2], subtle: false, desc: "Ranged spell attack, 120 ft. 2d8 + 1d6 per slot level. Pick one d8 for the damage type. If the d8s match, it leaps." },
+    ray: { name: "Scorching Ray", levels: [2], subtle: false, desc: "Three rays, 120 ft. Each is its own attack roll, 2d6 fire on a hit." },
+    charm: { name: "Charm Person", levels: [1, 2], subtle: true, desc: "30 ft, Wisdom save (Advantage if you're fighting it). Charmed for 1 hour. +1 target per slot level above 1st." },
+    sugg: { name: "Suggestion", levels: [2], subtle: true, desc: "30 ft, Wisdom save. Concentration, up to 8 hours. 25 words or fewer. Material: a drop of honey." },
+    armor: { name: "Mage Armor", levels: [1], subtle: false, desc: "Touch, 8 hours. Base AC becomes 15." },
+    shield: { name: "Shield", levels: [1], subtle: false, desc: "Reaction when you're hit or targeted by Magic Missile. +5 AC until the start of your next turn." }
+  };
+
+  function castSheet(kind) {
+    const sp = SPELLS[kind];
+    let lvl = sp.levels.find(haveSlot) || sp.levels[0];
+    let subtle = false;
+    const draw = () => {
+      const lvBtns = sp.levels.map(l => `<button class="btn ${l === lvl ? "on" : ""}" data-l="${l}" ${haveSlot(l) ? "" : "disabled"}>${l === 1 ? "1st" : "2nd"} slot · ${l === 1 ? S.s1 : S.s2} left</button>`).join("");
+      openSheet(`
+        <h3>${sp.name}</h3>
+        <div class="sub">${sp.desc}</div>
+        <div class="opt" id="lvOpt">${lvBtns}</div>
+        ${sp.subtle ? `<div class="opt"><button class="btn ${subtle ? "on" : ""}" id="subBtn" ${S.sp < 1 && !subtle ? "disabled" : ""}>Subtle Spell (1 SP) ${subtle ? "✓" : ""}</button></div>` : ""}
+        ${S.tides ? "" : `<div class="surgebox"><b>Tides of Chaos is spent.</b> This cast will recharge it and surge automatically.</div>`}
+        <div class="opt"><button class="btn primary" id="goCast" ${haveSlot(lvl) ? "" : "disabled"}>${haveSlot(lvl) ? `Cast ${sp.name}` : "No slot left"}</button><button class="btn" id="cancelCast">Cancel</button></div>`);
+      document.querySelectorAll("#lvOpt button").forEach(b => b.onclick = () => { lvl = +b.dataset.l; draw(); });
+      if ($("subBtn")) $("subBtn").onclick = () => { subtle = !subtle; draw(); };
+      $("goCast").onclick = () => doCast(kind, lvl, subtle);
+      $("cancelCast").onclick = closeSheet;
+    };
+    draw();
+  }
+
+  function doCast(kind, lvl, subtle) {
+    if (!haveSlot(lvl)) return;
+    const sp = SPELLS[kind];
+    spendSlot(lvl);
+    if (subtle) S.sp = Math.max(0, S.sp - 1);
+    const autoSurge = !S.tides;   // Tides spent: this slotted cast recharges it and surges automatically
+    if (autoSurge) S.tides = true;
+    R = { kind, name: sp.name, slot: lvl, subtle, spellDmg: true, empowered: false, dmg: [],
+          surge: autoSurge ? { auto: true, d100: die(100) } : { auto: false, checked: false } };
+    if (kind === "chaos") R.bolts = [bolt(lvl)];
+    else if (kind === "ray") R.rays = Array.from({ length: 3 + (lvl - 2) }, () => ({ atk: attack(ATK, true), dice: [] }));
+    else if (kind === "charm") { R.saveTxt = `DC ${curDC()} Wisdom save · ${lvl} target${lvl > 1 ? "s" : ""}${subtle ? " · Subtle" : ""}`; R.after = "Advantage on the save if you or your allies are fighting it. It ends if you or your allies damage the target."; }
+    else if (kind === "sugg") { R.saveTxt = `DC ${curDC()} Wisdom save${subtle ? " · Subtle" : ""}`; R.after = "Concentration started. It ends if you or an ally damages the target."; S.conc = "Suggestion"; }
+    else if (kind === "armor") { S.mageArmor = true; R.after = "Mage Armor active: AC 15 for 8 hours."; }
+    else if (kind === "shield") { S.shield = true; R.after = `Shield up: AC ${curAC()} until the start of your next turn.`; }
+    resolve(); save(); showResult(true);
+  }
+
+  /* ---------- rendering ---------- */
+  function diceHTML(arr, group) {
+    return arr.map((x, i) => {
+      const id = `${group}:${i}`;
+      REG[id] = x;
+      const lab = `d${x.s}${x.tag === "burst+" ? "+" : ""}`;
+      if (S.manual) {
+        return `<label class="die mi ${x.v == null ? "empty" : ""} ${x.tag === "type" ? "typer" : ""}"><input class="din" data-din="${id}" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" value="${x.v ?? ""}" placeholder="${x.s === 100 ? "00" : "?"}" aria-label="${lab}"><small>${lab}</small></label>`;
+      }
+      const cls = ["die", sel.has(id) ? "sel" : "", x.v === x.s ? "max" : "", x.v === 1 ? "low" : "", x.tag === "type" ? "typer" : ""].join(" ");
+      return `<button class="${cls}" data-die="${id}">${x.v}<small>${lab}</small></button>`;
+    }).join("");
+  }
+  let ATKS = {};
+  function d20Block(a, key, label = "") {
+    ATKS[key] = a;
+    let v = "", ask = "";
+    if (a.kept == null) v = `<span class="verdict pend">ENTER d20</span>`;
+    else if (a.isAtk) {
+      if (a.crit) v = `<span class="verdict crit">NAT 20 · CRIT</span>`;
+      else if (a.fumble) v = `<span class="verdict miss">NAT 1 · MISS</span>`;
+      else if (a.hit == null) {
+        v = `<span class="verdict pend">ASK THE DM</span>`;
+        ask = `<div class="confirm"><span>Tell the DM <b>${a.total}</b>. What did they say?</span><div class="opt"><button class="btn hitb" data-conf="${key}:hit">Hit</button><button class="btn missb" data-conf="${key}:miss">Miss</button></div></div>`;
+      } else v = `<button class="verdict ${a.hit ? "hit" : "miss"} vbtn" data-conf="${key}:undo" aria-label="Change the DM's call">${a.hit ? "HIT" : "MISS"} <small>change</small></button>`;
+    }
+    const info = [modeLabel(a.mode), sgn(a.bonus), a.usedTides ? "Tides" : ""].filter(Boolean).join(" · ");
+    return `<div class="hd"><span>${label}<b style="font-size:20px">${a.total ?? "—"}</b> <span class="note">${info}</span></span>${v}</div><div class="dice">${diceHTML(a.d, key)}</div>${ask}`;
+  }
+  const totLine = (arr, label, flat = 0) => { const t = tot(arr); return `<div class="hd"><span class="note">${label}</span><span class="big">${t == null ? "—" : t + flat}</span></div>`; };
+
+  function showResult(first = false) {
+    if (!R) return;
+    REG = {}; ATKS = {};
+    let h = `<h3>${esc(R.name)}${R.slot ? ` <span class="note">(${R.slot === 1 ? "1st" : "2nd"}-level slot${R.subtle ? ", Subtle" : ""})</span>` : ""}</h3>`;
+    if (S.manual && first) h += `<div class="note" style="margin-top:0">Roll at the table and type each die. Tell the DM your total and tap their call.</div>`;
+    else if (first && (R.atks || R.bolts || R.rays)) h += `<div class="note" style="margin-top:0">Tell the DM your total and tap their call. Damage dice appear on a hit.</div>`;
+
+    if (R.kind === "burst" || R.kind === "weapon") {
+      const a = R.atks[0];
+      h += `<div class="result">${d20Block(a, "atk0")}`;
+      if (a.hit) {
+        h += `<div class="dice">${diceHTML(R.dmg, "dmg")}</div>${totLine(R.dmg, `${R.flat ? `dice + ${R.flat} · ` : ""}${esc(R.type)} damage`, R.flat || 0)}`;
+        if (R.kind === "burst") h += `<div class="note">Each 8 adds a d8: ${R.dmg.filter(x => x.tag === "burst+").length} of ${CHA} bonus dice.</div>`;
+      }
+      h += `</div>`;
+    }
+    if (R.kind === "save" || R.kind === "charm" || R.kind === "sugg") {
+      const lab = R.kind === "save" ? ["Target failed", "Target saved"] : ["It worked", "They resisted"];
+      const res = R.saveRes;
+      h += `<div class="result"><div class="hd"><b>${esc(R.saveTxt)}</b>${res ? `<button class="verdict ${res === "fail" ? "hit" : "miss"} vbtn" data-sres="undo">${res === "fail" ? (R.kind === "save" ? "FAILED" : "WORKED") : (R.kind === "save" ? "SAVED" : "RESISTED")} <small>change</small></button>` : ""}</div>`;
+      if (R.dmg.length) h += `<div class="dice">${diceHTML(R.dmg, "dmg")}</div>${totLine(R.dmg, res === "save" ? "no damage: the target saved" : "damage if the save fails")}`;
+      if (!res) h += `<div class="confirm"><span>The DM rolls the save. What happened?</span><div class="opt"><button class="btn hitb" data-sres="fail">${lab[0]}</button><button class="btn missb" data-sres="save">${lab[1]}</button></div></div>`;
+      if (R.after) h += `<div class="note">${esc(R.after)}</div>`;
+      h += `</div>`;
+    }
+    if (R.kind === "armor" || R.kind === "shield") h += `<div class="result"><b>${esc(R.after)}</b></div>`;
+
+    if (R.kind === "chaos") {
+      R.bolts.forEach((b, bi) => {
+        h += `<div class="result">${d20Block(b.atk, `batk${bi}`, bi ? `Leap ${bi} · ` : "")}`;
+        if (b.atk.hit) {
+          const t1 = b.d8[0].v ? CHAOS_TYPES[b.d8[0].v] : null, t2 = b.d8[1].v ? CHAOS_TYPES[b.d8[1].v] : null;
+          h += `<div class="dice">${diceHTML(b.d8, `b${bi}d8`)}${diceHTML(b.d6, `b${bi}d6`)}</div>`;
+          if (t1 && t2) h += `<div class="types">${t1 === t2 ? `<button class="btn on">${t1}</button>` : `<button class="btn ${b.typeIdx === 0 ? "on" : ""}" data-type="${bi}:0">${t1}</button><button class="btn ${b.typeIdx === 1 ? "on" : ""}" data-type="${bi}:1">${t2}</button>`}</div>`;
+          const bt = t1 && t2 ? (b.typeIdx === 1 ? t2 : t1) : "?";
+          h += totLine(b.d8.concat(b.d6), `${bt} damage · violet d8s pick the type`);
+          if (doubles(b) && bi === R.bolts.length - 1) h += `<div class="surgebox"><b>Doubles: the bolt leaps.</b> Choose a new creature within 30 ft that this casting hasn't hit yet.<div class="opt"><button class="btn chaos" id="leapBtn">${S.manual ? "Make the leap attack" : "Roll the leap attack"}</button></div></div>`;
+        }
+        h += `</div>`;
+      });
+    }
+    if (R.kind === "ray") {
+      let all = [], pending = false;
+      R.rays.forEach((r, i) => {
+        h += `<div class="result">${d20Block(r.atk, `ratk${i}`, `Ray ${i + 1} · `)}`;
+        if (r.atk.kept == null) pending = true;
+        if (r.atk.hit) { all = all.concat(r.dice); h += `<div class="dice">${diceHTML(r.dice, `ray${i}`)}</div>${totLine(r.dice, "fire")}`; }
+        h += `</div>`;
+      });
+      const t = tot(all);
+      h += `<div class="hd" style="padding:0 4px"><b>Total if all on one target</b><span class="big">${pending || t == null ? "—" : t}</span></div>`;
+    }
+    if (R.kind === "check" || R.kind === "conc") {
+      h += `<div class="result">${d20Block(R.chk, "chk")}`;
+      if (R.kind === "conc") {
+        h += `<div class="note">DC ${R.dc} to keep concentration${R.spell ? ` on <b>${esc(R.spell)}</b>` : ""}.</div>`;
+        if (R.chk.total != null) { const ok = R.chk.total >= R.dc; h += `<div class="opt"><span class="verdict ${ok ? "hit" : "miss"}">${ok ? "HOLDS" : "LOST"}</span></div>`; }
+      }
+      h += `</div>`;
+    }
+    if (R.kind === "potion" || R.kind === "hd") {
+      const flat = R.kind === "potion" ? 2 : 3, t = tot(R.heal);
+      h += `<div class="result"><div class="dice">${diceHTML(R.heal, "heal")}</div>${totLine(R.heal, `dice + ${flat} healing`, flat)}`;
+      h += `<div class="note">${t == null ? "Enter the dice to apply the healing." : `HP after: ${Math.min(MAXHP, S.hp + t + flat)}/${MAXHP} (applied when you tap Done)`}</div></div>`;
+    }
+    if (R.kind === "surgeq") {
+      h += `<div class="surgebox">${S.manual ? "Type your percentile roll (00 = 100)." : ""}<div class="dice">${diceHTML([R.d100], "sq")}</div>${R.d100.v != null ? `d100 = <b style="font-size:24px">${R.d100.v}</b>. Find it on the Wild Magic Surge table in the Player's Handbook.` : ""}</div>`;
+    }
+
+    /* reroll controls */
+    const dmgSpell = R.spellDmg && hasDamageDice();
+    const anyDice = Object.keys(REG).length > 0;
+    if (anyDice) {
+      if (!S.manual) {
+        h += `<div class="opt">`;
+        if (dmgSpell) h += `<button class="btn ${R.empowered ? "" : "primary"}" id="empBtn" ${canEmpower() ? "" : "disabled"}>Empowered: reroll ${sel.size || ""} (1 SP)</button>`;
+        h += `<button class="btn chaos" id="heroBtn" ${S.heroic && sel.size === 1 ? "" : "disabled"}>Heroic reroll (1 die)</button></div>`;
+        h += `<div class="note">Tap dice to select them. ${dmgSpell ? (R.empowered ? "Empowered already used on this cast." : `Empowered rerolls up to ${CHA} damage dice (SP left: ${S.sp}).`) : ""} Heroic Inspiration: ${S.heroic ? "ready" : "spent"}.</div>`;
+      } else {
+        h += `<div class="opt">`;
+        if (dmgSpell) h += `<button class="btn ${R.empowered ? "" : "primary"}" id="empBtnM" ${!R.empowered && S.sp >= 1 ? "" : "disabled"}>${R.empowered ? "Empowered used ✓" : "Empowered (1 SP)"}</button>`;
+        h += `<button class="btn chaos" id="heroBtnM" ${S.heroic && !R.heroUsed ? "" : "disabled"}>${R.heroUsed ? "Heroic used ✓" : "Heroic Inspiration"}</button></div>`;
+        if (R.empowered) h += `<div class="tablenote">Empowered: reroll up to ${CHA} damage dice at the table and type the new values over the old ones. You keep the new rolls.</div>`;
+        if (R.heroUsed) h += `<div class="tablenote">Heroic Inspiration: reroll one die at the table and type the new value. You keep the new roll.</div>`;
+        if (!R.empowered && !R.heroUsed) h += `<div class="note">Tap any die to change its value. ${dmgSpell ? `SP left: ${S.sp}. ` : ""}Heroic Inspiration: ${S.heroic ? "ready" : "spent"}.</div>`;
+      }
+    }
+
+    /* surge */
+    if (R.surge) {
+      if (R.surge.auto) h += `<div class="surgebox"><b>Automatic surge</b> (Tides of Chaos recharged).${S.manual ? " Roll percentile dice (00 = 100):" : ""}<div class="dice">${diceHTML([R.surge.d100], "s100")}</div>${R.surge.d100.v != null ? `d100 = <b style="font-size:20px">${R.surge.d100.v}</b>. Find that number on the Wild Magic Surge table in the Player's Handbook.` : ""}</div>`;
+      else if (!R.surge.checked) h += `<div class="surgebox">Slotted Sorcerer spell: you may make a d20 surge check (once per turn).<div class="opt"><button class="btn chaos" id="surgeChk">${S.manual ? "I'm rolling the surge check" : "Roll d20 surge check"}</button></div></div>`;
+      else {
+        const v20 = R.surge.d20.v;
+        h += `<div class="surgebox">Surge check (d20):<div class="dice">${diceHTML([R.surge.d20], "s20")}${R.surge.d100 ? diceHTML([R.surge.d100], "s100") : ""}</div>`;
+        if (v20 != null) h += v20 === 20 ? (R.surge.d100 && R.surge.d100.v != null ? `<b>SURGE!</b> d100 = <b style="font-size:20px">${R.surge.d100.v}</b>. Find it on the PHB Surge table.` : `<b>SURGE!</b> ${S.manual ? "Roll percentile dice and type the result (00 = 100)." : ""}`) : "No surge.";
+        h += `</div>`;
+      }
+    }
+    h += `<div class="opt"><button class="btn" id="doneBtn">Done</button></div>`;
+
+    openSheet(h);
+    wire();
+    if (S.manual) focusNext();
+    renderTop();
+  }
+
+  function wire() {
+    document.querySelectorAll("[data-die]").forEach(b => b.onclick = () => { const id = b.dataset.die; sel.has(id) ? sel.delete(id) : sel.add(id); showResult(); });
+    document.querySelectorAll("[data-conf]").forEach(b => b.onclick = () => {
+      const i = b.dataset.conf.lastIndexOf(":"), key = b.dataset.conf.slice(0, i), v = b.dataset.conf.slice(i + 1), a = ATKS[key];
+      if (!a) return;
+      a.conf = v === "undo" ? null : v; resolve(); save(); showResult();
+    });
+    document.querySelectorAll("[data-sres]").forEach(b => b.onclick = () => {
+      const v = b.dataset.sres; R.saveRes = v === "undo" ? null : v;
+      if (R.kind === "sugg") S.conc = R.saveRes === "save" ? (S.conc === "Suggestion" ? null : S.conc) : "Suggestion";
+      save(); showResult();
+    });
+    document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { const [bi, t] = b.dataset.type.split(":").map(Number); R.bolts[bi].typeIdx = t; showResult(); });
+    document.querySelectorAll("[data-din]").forEach(inp => {
+      const id = inp.dataset.din, x = REG[id];
+      inp.addEventListener("input", () => {
+        const t = inp.value.replace(/\D/g, ""); inp.value = t;
+        if (!t) return;
+        const n = +t;
+        if (x.s <= 9 || (x.s <= 20 && (t.length >= 2 || n >= 3)) || (x.s === 100 && t.length >= 2)) commit(id, t, inp);
+      });
+      inp.addEventListener("change", () => { const t = inp.value.replace(/\D/g, ""); if (t) commit(id, t, inp); else { x.v = null; resolve(); showResult(); } });
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const t = inp.value.replace(/\D/g, ""); if (t) commit(id, t, inp); } });
+    });
+    if ($("empBtn")) $("empBtn").onclick = empower;
+    if ($("heroBtn")) $("heroBtn").onclick = heroic;
+    if ($("empBtnM")) $("empBtnM").onclick = () => { if (R.empowered || S.sp < 1) return; S.sp--; R.empowered = true; log(`Empowered Spell (1 SP) on ${R.name}: rerolling at the table`); save(); showResult(); };
+    if ($("heroBtnM")) $("heroBtnM").onclick = () => { if (!S.heroic || R.heroUsed) return; S.heroic = false; R.heroUsed = true; log(`Heroic Inspiration on ${R.name}: rerolling one die at the table`); save(); showResult(); };
+    if ($("leapBtn")) $("leapBtn").onclick = () => { R.bolts.push(bolt(R.slot)); resolve(); showResult(); };
+    if ($("surgeChk")) $("surgeChk").onclick = () => { R.surge.checked = true; R.surge.d20 = die(20); R.surge.d100 = null; resolve(); showResult(); };
+    $("doneBtn").onclick = closeSheet;
+  }
+
+  function commit(id, t, inp) {
+    const x = REG[id]; if (!x) return;
+    const n = x.s === 100 && /^0+$/.test(t) ? 100 : parseInt(t, 10);
+    if (!(n >= 1 && n <= x.s)) { inp.value = ""; inp.parentElement.classList.add("bad"); inp.placeholder = `1–${x.s}`; return; }
+    x.v = n; resolve(); save(); showResult();
+  }
+  function focusNext() { const e = document.querySelector("#sheetBody label.die.mi.empty input"); if (e) { try { e.focus({ preventScroll: false }); } catch (err) {} } }
+
+  const dmgKey = k => /^(dmg|b\d+d[68]|ray\d+)$/.test(k);
+  function hasDamageDice() { return (R.dmg && R.dmg.length) || (R.bolts && R.bolts.some(b => b.d8.length)) || (R.rays && R.rays.some(r => r.dice.length)); }
+  function canEmpower() { return R.spellDmg && !R.empowered && S.sp >= 1 && sel.size >= 1 && sel.size <= CHA && [...sel].every(id => dmgKey(id.split(":")[0])); }
+  function rerollSelected() { sel.forEach(id => { const x = REG[id]; if (x) x.v = d(x.s); }); sel.clear(); resolve(); }
+  function empower() { if (!canEmpower()) return; S.sp--; R.empowered = true; const n = sel.size; rerollSelected(); log(`Empowered Spell (1 SP) on ${R.name}: rerolled ${n} ${n > 1 ? "dice" : "die"}`); save(); showResult(); }
+  function heroic() { if (!S.heroic || sel.size !== 1) return; S.heroic = false; rerollSelected(); log(`Heroic Inspiration on ${R.name}: rerolled 1 die`); save(); showResult(); }
+
+  /* ---------- summaries & finalize ---------- */
+  function atkTxt(a) { return a.total == null ? "attack not entered" : `attack ${a.total}${a.crit ? " CRIT" : ""}`; }
+  const unconf = a => a.total != null && a.hit == null;
+  function boltSummary(b) {
+    if (b.atk.total == null) return "attack not entered";
+    if (unconf(b.atk)) return `${atkTxt(b.atk)}: hit not confirmed`;
+    if (!b.atk.hit) return `${atkTxt(b.atk)}: miss`;
+    const t = tot(b.d8.concat(b.d6)); const tv = b.d8[b.typeIdx === 1 ? 1 : 0].v;
+    return `${atkTxt(b.atk)}: ${t ?? "?"} ${tv ? CHAOS_TYPES[tv] : ""}${doubles(b) ? " · DOUBLES, leaps" : ""}`;
+  }
+  function resultSummary() {
+    switch (R.kind) {
+      case "chaos": return R.bolts.map(boltSummary).join(" | ");
+      case "ray": { let total = 0, q = false; const parts = R.rays.map((r, i) => { if (r.atk.total == null) { q = true; return `R${i + 1} ?`; } if (unconf(r.atk)) { q = true; return `R${i + 1} ${r.atk.total} unconfirmed`; } if (!r.atk.hit) return `R${i + 1} ${r.atk.total} miss`; const t = tot(r.dice); if (t == null) q = true; total += t || 0; return `R${i + 1} ${r.atk.total}→${t ?? "?"}`; }); return parts.join(", ") + ` = ${q ? "?" : total} fire`; }
+      case "burst": case "weapon": { const a = R.atks[0]; if (a.total == null) return "attack not entered"; if (unconf(a)) return `${atkTxt(a)}: hit not confirmed`; if (!a.hit) return `${atkTxt(a)}: miss`; const t = tot(R.dmg); return `${atkTxt(a)}: ${t == null ? "?" : t + (R.flat || 0)} ${R.type}`; }
+      case "save": { const t = tot(R.dmg); return R.saveRes === "save" ? `${R.saveTxt}: target saved, no damage` : R.saveRes === "fail" ? `${R.saveTxt}: target failed, ${t ?? "?"} damage` : `${R.saveTxt}: ${t ?? "?"} if the save failed (result not marked)`; }
+      case "charm": case "sugg": return `${R.saveTxt}${R.saveRes === "fail" ? ": it worked" : R.saveRes === "save" ? ": they resisted" : ""}`;
+      default: return R.saveTxt || R.after || "";
+    }
+  }
+  function finalize() {
+    R.done = true;
+    const k = R.kind;
+    if (["burst", "weapon", "save", "chaos", "ray", "charm", "sugg", "armor", "shield"].includes(k)) {
+      const slot = R.slot ? ` (${R.slot === 1 ? "1st" : "2nd"}${R.subtle ? ", Subtle" : ""})` : "";
+      log(`${R.name}${slot}: ${resultSummary()}`);
+    }
+    if (R.surge) {
+      if (R.surge.auto) log(`AUTO SURGE from Tides: d100 = ${R.surge.d100.v ?? "not entered"}. Tides of Chaos recharged`, "surge");
+      else if (R.surge.checked) {
+        const v = R.surge.d20.v;
+        if (v === 20) log(`WILD MAGIC SURGE: d100 = ${R.surge.d100 && R.surge.d100.v != null ? R.surge.d100.v : "not entered"}`, "surge");
+        else log(v == null ? "Surge check: d20 not entered" : `Surge check d20 = ${v}: no surge`);
+      }
+    }
+    if (k === "check") log(`${R.name}: ${R.chk.total ?? "not entered"}${R.chk.usedTides ? " · Tides" : ""}`);
+    if (k === "conc") {
+      if (R.chk.total == null) log(`Concentration save vs DC ${R.dc}: not entered`);
+      else { const ok = R.chk.total >= R.dc; if (!ok) S.conc = null; log(`Concentration save vs DC ${R.dc}: ${R.chk.total} → ${ok ? "holds" : "LOST"}`); }
+    }
+    if (k === "potion" || k === "hd") {
+      const flat = k === "potion" ? 2 : 3, t = tot(R.heal);
+      if (t == null) log(`${R.name}: healing not entered (HP unchanged)`);
+      else { S.hp = Math.min(MAXHP, S.hp + t + flat); log(`${R.name}: ${t} + ${flat} = ${t + flat} → HP ${S.hp}`); }
+    }
+    if (k === "surgeq") log(`Surge table roll: d100 = ${R.d100.v ?? "not entered"}`, "surge");
+    save();
+  }
+
+  /* ---------- quick actions ---------- */
+  function concSheet(prefill) {
+    openSheet(`<h3>Concentration save</h3><div class="sub">${S.conc ? `Concentrating on <b>${S.conc}</b>.` : "Not concentrating on anything."} Con save +5. DC is 10 or half the damage, whichever is higher.</div>
+      <div class="row"><input class="numin" id="dmgIn" type="number" inputmode="numeric" min="0" placeholder="dmg" value="${prefill ?? ""}"><button class="btn primary" id="cGo">${S.manual ? "I'm rolling" : "Roll"}</button>${S.conc ? `<button class="btn" id="cDrop">Drop ${S.conc}</button>` : ""}</div>`);
+    $("cGo").onclick = () => {
+      const dmg = +$("dmgIn").value || 0, dc = Math.min(30, Math.max(10, Math.floor(dmg / 2)));
+      R = { kind: "conc", name: "Concentration save", dc, spell: S.conc, chk: check(5) };
+      resolve(); save(); showResult(true);
+    };
+    if ($("cDrop")) $("cDrop").onclick = () => { log(`Dropped concentration on ${S.conc}`); S.conc = null; save(); closeSheet(); };
+  }
+  function hpSheet(mode) {
+    openSheet(`<h3>${mode === "dmg" ? "Take damage" : "Heal"}</h3><div class="sub">HP ${S.hp}/${MAXHP}${S.temp ? ` · Temp ${S.temp}` : ""}</div>
+      <div class="row"><input class="numin" id="amt" type="number" inputmode="numeric" min="0" placeholder="0">
+      <button class="btn primary" id="apply">${mode === "dmg" ? "Apply damage" : "Heal"}</button>
+      ${mode === "heal" ? `<button class="btn" id="tmp">Set temp HP</button>` : ""}</div>
+      ${mode === "dmg" && S.conc ? `<div class="note">You're concentrating on ${S.conc}. After the damage, you'll make a concentration save.</div>` : ""}`);
+    setTimeout(() => { try { $("amt").focus(); } catch (e) {} }, 250);
+    $("apply").onclick = () => {
+      const n = Math.max(0, +$("amt").value || 0);
+      if (mode === "dmg") { let left = n; const fromTemp = Math.min(S.temp, left); S.temp -= fromTemp; left -= fromTemp; S.hp = Math.max(0, S.hp - left); log(`Took ${n} damage → HP ${S.hp}${S.temp ? ` (+${S.temp} temp)` : ""}`); }
+      else { S.hp = Math.min(MAXHP, S.hp + n); log(`Healed ${n} → HP ${S.hp}`); }
+      save(); renderTop();
+      if (mode === "dmg" && S.conc && n > 0) concSheet(n); else closeSheet();
+    };
+    if ($("tmp")) $("tmp").onclick = () => { S.temp = Math.max(0, +$("amt").value || 0); log(`Temp HP set to ${S.temp}`); save(); closeSheet(); };
+  }
+
+  /* ---------- page rendering ---------- */
+  function renderTop() {
+    $("hpV").innerHTML = `${S.hp}${S.temp ? `<small>+${S.temp}</small>` : ""}<small>/${MAXHP}</small>`;
+    $("hpBox").classList.toggle("hp-low", S.hp <= 14);
+    $("acV").textContent = curAC();
+    $("dcV").textContent = curDC();
+    const chips = [
+      { id: "cArmor", t: "Mage Armor", on: S.mageArmor },
+      { id: "cShield", t: "Shield +5", on: S.shield },
+      { id: "cInnate", t: `Innate Sorcery ${S.innateOn ? "ON" : `(${S.innate})`}`, on: S.innateOn },
+      { id: "cTides", t: `Tides ${S.tides ? "ready" : "spent"}`, on: S.tides, chaos: true, spent: !S.tides },
+      { id: "cHero", t: `Heroic Insp. ${S.heroic ? "ready" : "spent"}`, on: S.heroic, chaos: true, spent: !S.heroic },
+      { id: "cConc", t: S.conc ? `Conc: ${S.conc}` : "No concentration", on: !!S.conc }
+    ];
+    $("chips").innerHTML = chips.map(c => `<button class="chip ${c.on ? "on" : ""} ${c.chaos ? "chaos" : ""} ${c.spent ? "spent" : ""}" id="${c.id}">${c.t}</button>`).join("");
+    $("cArmor").onclick = () => { S.mageArmor = !S.mageArmor; log(`Mage Armor ${S.mageArmor ? "marked on" : "ended"}`); renderAll(); };
+    $("cShield").onclick = () => { S.shield = !S.shield; renderAll(); };
+    $("cInnate").onclick = () => {
+      if (S.innateOn) { S.innateOn = false; log("Innate Sorcery ended"); }
+      else if (S.innate > 0) { S.innate--; S.innateOn = true; log(`Innate Sorcery (Bonus Action): Advantage on spell attacks, DC 14. ${S.innate} use${S.innate === 1 ? "" : "s"} left`); }
+      renderAll();
+    };
+    $("cTides").onclick = () => { S.tides = !S.tides; if (!S.tides) S.useTides = false; renderAll(); };
+    $("cHero").onclick = () => { S.heroic = !S.heroic; renderAll(); };
+    $("cConc").onclick = () => concSheet();
+  }
+
+  function renderAct() {
+    document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", (b.dataset.m === "manual") === S.manual));
+    $("modeNote").textContent = S.manual ? "type your rolls · app does the math" : "the app rolls for you";
+    $("tgtNote").textContent = S.innateOn ? "Innate Sorcery: Advantage on spell attacks" : "the DM confirms hits";
+    $("togAdv").classList.toggle("on", S.adv);
+    $("togDis").classList.toggle("on", S.dis);
+    $("togTides").classList.toggle("on", S.useTides);
+    $("togTides").disabled = !S.tides;
+    $("togHurt").classList.toggle("on", S.hurt);
+    $("tollSub").textContent = `Wis save · 1d${S.hurt ? 12 : 8} necrotic · 60 ft`;
+    $("qSurge").textContent = S.manual ? "Surge d100" : "Roll surge d100";
+    const slotTile = (id, ok) => $(id).setAttribute("aria-disabled", ok ? "false" : "true");
+    slotTile("tChaos", S.s1 > 0 || S.s2 > 0); slotTile("tCharm", S.s1 > 0 || S.s2 > 0);
+    slotTile("tRay", S.s2 > 0); slotTile("tSugg", S.s2 > 0);
+    slotTile("tArmor", S.s1 > 0); slotTile("tShield", S.s1 > 0);
+  }
+
+  function pipRow(label, sub, key, max, violet) {
+    const n = S[key], count = Math.max(max, n);
+    const pips = Array.from({ length: count }, (_, i) => `<button class="pip ${i < n ? "" : "off"} ${i >= max ? "extra" : ""}" data-pip="${key}" data-i="${i}" aria-label="${label} ${i + 1}"></button>`).join("");
+    return `<div class="res"><div class="lab">${label}<small>${sub}</small></div><div class="pips ${violet ? "violet" : ""}">${pips}</div></div>`;
+  }
+  function renderRes() {
+    $("resList").innerHTML =
+      pipRow("1st-level slots", "Chaos Bolt, Charm, Mage Armor, Shield", "s1", MAX.s1) +
+      pipRow("2nd-level slots", "Scorching Ray, Suggestion, upcasting", "s2", MAX.s2) +
+      pipRow("Sorcery Points", "Subtle / Empowered, 1 each", "sp", MAX.sp, true) +
+      pipRow("Innate Sorcery", "Bonus Action · 1 minute", "innate", MAX.innate) +
+      pipRow("Hit Dice (d6)", "short rest: 1d6+3 each", "hd", MAX.hd) +
+      pipRow("Potions of Healing", "2d4+2 · Bonus Action", "potions", MAX.potions);
+    document.querySelectorAll("[data-pip]").forEach(b => b.onclick = () => { const k = b.dataset.pip, i = +b.dataset.i; S[k] = S[k] === i + 1 ? i : i + 1; renderAll(); });
+    $("f1toSP").disabled = S.s1 < 1 || S.sp >= MAX.sp;
+    $("f2toSP").disabled = S.s2 < 1 || S.sp >= MAX.sp;
+    $("fSPto1").disabled = S.sp < 2;
+    $("fSPto2").disabled = S.sp < 3;
+    $("rHD").disabled = S.hd < 1;
+  }
+  function renderLog() {
+    $("log").innerHTML = S.log.length ? S.log.map(e => `<div class="e ${e.cls}"><time>${e.t}</time>${esc(e.text)}</div>`).join("") : `<div class="note">No rolls yet.</div>`;
+  }
+  let renderAll = function () { renderTop(); renderAct(); renderRes(); renderLog(); save(); };
+
+  /* ---------- wiring ---------- */
+  function showTab(name) {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
+    ["act", "chk", "sit", "res", "log"].forEach(t => $("tab-" + t).classList.toggle("hidden", t !== name));
+    try { window.scrollTo({ top: 0 }); } catch (e) {}
+  }
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => { S.manual = b.dataset.m === "manual"; log(S.manual ? "Dice mode: rolling at the table" : "Dice mode: app rolls"); renderAll(); });
+  $("togAdv").onclick = () => { S.adv = !S.adv; renderAll(); };
+  $("togDis").onclick = () => { S.dis = !S.dis; renderAll(); };
+  $("togTides").onclick = () => { if (S.tides) { S.useTides = !S.useTides; renderAll(); } };
+  $("togHurt").onclick = () => { S.hurt = !S.hurt; renderAll(); };
+
+  $("burstType").onclick = e => e.stopPropagation();
+  $("burstType").onchange = e => e.stopPropagation();
+  $("tBurst").onclick = e => { if (e.target.id === "burstType") return; castCantrip("burst"); };
+  $("tToll").onclick = () => castCantrip("toll");
+  $("tSliver").onclick = () => castCantrip("sliver");
+  $("tDagger").onclick = () => castCantrip("dagger");
+  ["chaos", "ray", "charm", "sugg", "armor", "shield"].forEach(k => { $({ chaos: "tChaos", ray: "tRay", charm: "tCharm", sugg: "tSugg", armor: "tArmor", shield: "tShield" }[k]).onclick = () => castSheet(k); });
+
+  $("qTurn").onclick = () => { log(S.shield ? "Start of turn: Shield ends" : "Start of turn"); S.shield = false; renderAll(); };
+  $("qConc").onclick = () => concSheet();
+  $("qPotion").onclick = () => { if (S.potions < 1) return; S.potions--; R = { kind: "potion", name: "Potion of Healing", heal: dice(2, 4) }; save(); showResult(true); };
+  $("qChecks").onclick = () => showTab("chk");
+  $("qSit").onclick = () => showTab("sit");
+  $("qSurge").onclick = () => { R = { kind: "surgeq", name: "Wild Magic Surge", d100: die(100) }; showResult(true); };
+
+  $("hpMinus").onclick = () => hpSheet("dmg");
+  $("hpPlus").onclick = () => hpSheet("heal");
+
+  $("f1toSP").onclick = () => { S.s1--; S.sp = Math.min(MAX.sp, S.sp + 1); log("Font of Magic: 1st-level slot → 1 SP"); renderAll(); };
+  $("f2toSP").onclick = () => { S.s2--; S.sp = Math.min(MAX.sp, S.sp + 2); log("Font of Magic: 2nd-level slot → 2 SP"); renderAll(); };
+  $("fSPto1").onclick = () => { S.sp -= 2; S.s1++; log("Font of Magic (Bonus Action): 2 SP → 1st-level slot"); renderAll(); };
+  $("fSPto2").onclick = () => { S.sp -= 3; S.s2++; log("Font of Magic (Bonus Action): 3 SP → 2nd-level slot"); renderAll(); };
+  $("rHD").onclick = () => { if (S.hd < 1) return; S.hd--; R = { kind: "hd", name: "Hit Die", heal: dice(1, 6) }; save(); showResult(true); };
+  $("rLong").onclick = () => {
+    openSheet(`<h3>Long rest?</h3><div class="sub">Restores HP, spell slots, Sorcery Points, Innate Sorcery, Hit Dice, Tides of Chaos and Heroic Inspiration. Ends Mage Armor, Shield and concentration. Potions stay as they are.</div><div class="opt"><button class="btn primary" id="lrGo">Take long rest</button><button class="btn" id="lrNo">Cancel</button></div>`);
+    $("lrNo").onclick = closeSheet;
+    $("lrGo").onclick = () => {
+      const keep = { log: S.log, ac: S.ac, potions: S.potions, manual: S.manual };
+      S = Object.assign(fresh(), keep);
+      log("Long rest: everything restored (potions unchanged). Recast Mage Armor.");
+      closeSheet();
+    };
+  };
+  $("clearLog").onclick = () => { S.log = []; renderAll(); };
+
+
+  /* ---------- Checks tab ---------- */
+  const PROF = 2;
+  const ABIL = { str: ["Strength", -1], dex: ["Dexterity", 2], con: ["Constitution", 3], int: ["Intelligence", -1], wis: ["Wisdom", 0], cha: ["Charisma", 3] };
+  const SAVE_PROF = { con: 1, cha: 1 };
+  const SKILL_LIST = [["Acrobatics", "dex", 0], ["Animal Handling", "wis", 0], ["Arcana", "int", 1], ["Athletics", "str", 0], ["Deception", "cha", 1], ["History", "int", 0], ["Insight", "wis", 0], ["Intimidation", "cha", 1], ["Investigation", "int", 0], ["Medicine", "wis", 0], ["Nature", "int", 0], ["Perception", "wis", 0], ["Performance", "cha", 0], ["Persuasion", "cha", 1], ["Religion", "int", 1], ["Sleight of Hand", "dex", 0], ["Stealth", "dex", 0], ["Survival", "wis", 0]];
+  const TOOL_LIST = [["Disguise Kit", "cha", 1]];
+  const KINDS = { save: "saving throw", abil: "ability check", skill: "check", tool: "tool check" };
+  let ck = { name: null, kind: "", abil: null, prof: false, dc: null, mode: "norm", faces: [null, null], tides: false, hero: false };
+
+  const ckMod = () => ABIL[ck.abil][1] + (ck.prof ? PROF : 0);
+  const ckNeed = () => (ck.mode === "norm" ? 1 : 2);
+  function ckKept() {
+    const f = ck.faces.slice(0, ckNeed());
+    if (f.some(v => v == null)) return null;
+    return ck.mode === "adv" ? Math.max(...f) : ck.mode === "dis" ? Math.min(...f) : f[0];
+  }
+  function chkBtn(name, ab, prof, kind, sub) {
+    const m = ABIL[ab][1] + (prof ? PROF : 0), on = ck.name === name && ck.kind === kind;
+    return `<button class="chk ${prof ? "prof" : ""} ${on ? "on" : ""}" data-ck="${esc(kind + "|" + name + "|" + ab + "|" + (prof ? 1 : 0))}" aria-pressed="${on}"><span class="nm">${esc(name)}<em>${sub || ABIL[ab][0].slice(0, 3)}${prof ? " · prof" : ""}</em></span><span class="mv">${sgn(m)}</span></button>`;
+  }
+  function faceGrid(idx) {
+    return `<div class="faces">${Array.from({ length: 20 }, (_, i) => i + 1).map(v => `<button data-face="${idx}:${v}" class="${ck.faces[idx] === v ? "on" : ""} ${v === 1 ? "n1" : v === 20 ? "n20" : ""}">${v}</button>`).join("")}</div>`;
+  }
+  function renderChecks() {
+    $("grpSaves").innerHTML = Object.keys(ABIL).map(k => chkBtn(ABIL[k][0], k, !!SAVE_PROF[k], "save", "save")).join("");
+    $("grpAbil").innerHTML = Object.keys(ABIL).map(k => chkBtn(ABIL[k][0], k, false, "abil", "raw check")).join("");
+    $("grpSkills").innerHTML = SKILL_LIST.map(r => chkBtn(r[0], r[1], !!r[2], "skill")).join("");
+    $("grpTools").innerHTML = TOOL_LIST.map(r => chkBtn(r[0], r[1], !!r[2], "tool", "tool · " + ABIL[r[1]][0].slice(0, 3))).join("");
+    $("ckPicked").textContent = ck.name ? `${ck.name} ${KINDS[ck.kind]}` : "nothing picked";
+    $("ckModeNote").textContent = S.manual ? "tap the d20 you rolled" : "tap your d20, or let the app roll";
+
+    document.querySelectorAll("#ckMode button").forEach(b => b.classList.toggle("on", b.dataset.ckm === ck.mode));
+    $("ckMode").classList.toggle("locked", ck.tides);
+    $("ckTides").classList.toggle("on", ck.tides);
+    $("ckTides").disabled = !ck.tides && !S.tides;
+    $("ckTides").querySelector("i").textContent = ck.tides ? "spent on this roll · Advantage" : S.tides ? "Advantage · declare before rolling" : "spent: cast a slotted spell to recharge";
+
+    let faces = "";
+    if (ckNeed() === 1) faces = `<div class="flab">d20 rolled</div>${faceGrid(0)}`;
+    else faces = `<div class="flab">First d20</div>${faceGrid(0)}<div class="flab">Second d20 · ${ck.mode === "adv" ? "keep the higher" : "keep the lower"}</div>${faceGrid(1)}`;
+    $("ckFaces").innerHTML = faces;
+
+    const k = ckKept();
+    const big = $("ckTotal"), vd = $("ckVerdict");
+    let rows = "", total = null;
+    if (!ck.name) rows = `<div class="fx none"><span class="t">pick a check, save or skill above</span><span class="v">–</span></div>`;
+    else {
+      const ab = ABIL[ck.abil];
+      const fTxt = ck.faces.slice(0, ckNeed()).map(v => v ?? "–").join(" / ");
+      rows += `<div class="fx ${k == null ? "none" : ""}"><span class="t">d20${ck.mode !== "norm" ? ` (${modeLabel(ck.mode)}: ${fTxt})` : ""}</span><span class="v">${k ?? "–"}</span></div>`;
+      rows += `<div class="fx"><span class="t">${ab[0]}</span><span class="v">${sgn(ab[1])}</span></div>`;
+      if (ck.prof) rows += `<div class="fx"><span class="t">Proficiency</span><span class="v">+${PROF}</span></div>`;
+      if (k != null) { total = k + ckMod(); rows += `<div class="fx sum"><span class="t">${esc(ck.name)}</span><span class="v">${total}</span></div>`; }
+    }
+    $("ckFormula").innerHTML = rows;
+    if (total == null) {
+      big.textContent = "–"; big.classList.add("empty");
+      $("ckLab").textContent = "Total";
+      $("ckMath").textContent = ck.name ? "Tap the d20 face you rolled" : "Pick a check above, then the d20 you rolled";
+      vd.className = "verdict"; vd.textContent = "";
+    } else {
+      big.textContent = total; big.classList.remove("empty");
+      $("ckLab").textContent = `${ck.name} ${KINDS[ck.kind]}`;
+      $("ckMath").innerHTML = `<b>${k}</b> rolled · ${ABIL[ck.abil][0]} ${sgn(ABIL[ck.abil][1])}${ck.prof ? ` · Proficiency +${PROF}` : ""} = <b>${total}</b>`;
+      if (ck.dc == null) {
+        if (ck.res) { vd.className = "verdict " + (ck.res === "pass" ? "hit" : "miss"); vd.textContent = ck.res === "pass" ? "SUCCESS" : "FAILURE"; }
+        else { vd.className = "verdict"; vd.textContent = ""; }
+      }
+      else { const pass = total >= ck.dc; vd.className = "verdict " + (pass ? "hit" : "miss"); vd.textContent = pass ? "SUCCESS" : "FAILURE"; }
+    }
+    const sel = $("ckDC");
+    if (!sel.options.length) sel.innerHTML = `<option value="">Set DC</option>` + Array.from({ length: 26 }, (_, i) => `<option value="${i + 5}">${i + 5}</option>`).join("");
+    sel.value = ck.dc == null ? "" : String(ck.dc);
+    sel.classList.toggle("live", ck.dc != null);
+    $("ckRoll").classList.toggle("hidden", S.manual);
+    $("ckRoll").disabled = !ck.name;
+    $("ckHero").disabled = !S.heroic || k == null || ck.hero;
+    $("ckHero").textContent = ck.hero ? "Heroic used ✓" : "Heroic reroll";
+    $("ckLog").disabled = total == null;
+    const askRow = $("ckAsk");
+    askRow.classList.toggle("hidden", total == null || ck.dc != null);
+    if (total != null && ck.dc == null) {
+      askRow.querySelector("span").innerHTML = ck.res ? "The DM's call (tap to change):" : `DC unknown? Tell the DM <b>${total}</b> and tap their call.`;
+      $("ckPass").classList.toggle("on", ck.res === "pass");
+      $("ckFail").classList.toggle("on", ck.res === "fail");
+    }
+  }
+  function ckReset(keepPick) {
+    if (ck.tides && ckKept() == null) S.tides = true;  // Tides declared but nothing rolled: give it back
+    ck = Object.assign({ name: null, kind: "", abil: null, prof: false, dc: null, res: null }, keepPick ? { name: ck.name, kind: ck.kind, abil: ck.abil, prof: ck.prof } : {}, { mode: "norm", faces: [null, null], tides: false, hero: false });
+  }
+  $("tab-chk").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.ck) {
+      const p = b.dataset.ck.split("|"), same = ck.name === p[1] && ck.kind === p[0];
+      if (same) { ckReset(false); }
+      else { const dc = ck.dc; const keepFaces = ck.faces, keepMode = ck.mode, keepT = ck.tides; ck = { name: p[1], kind: p[0], abil: p[2], prof: p[3] === "1", dc, mode: keepMode, faces: keepFaces, tides: keepT, hero: false }; }
+      renderChecks(); renderTop(); return;
+    }
+    if (b.dataset.face) {
+      const [i, v] = b.dataset.face.split(":").map(Number);
+      ck.faces[i] = ck.faces[i] === v ? null : v; ck.res = null;
+      renderChecks(); return;
+    }
+    if (b.dataset.ckm) { if (!ck.tides) { ck.mode = b.dataset.ckm; ck.faces[1] = null; } renderChecks(); return; }
+  });
+  $("ckTides").onclick = () => {
+    if (ck.tides) { ck.tides = false; S.tides = true; ck.mode = "norm"; ck.faces[1] = null; }
+    else if (S.tides) { ck.tides = true; S.tides = false; S.useTides = false; ck.mode = "adv"; }
+    save(); renderChecks(); renderTop(); renderAct();
+  };
+  $("ckDC").onchange = e => { ck.dc = e.target.value === "" ? null : +e.target.value; renderChecks(); };
+  $("ckRoll").onclick = () => { if (!ck.name) return; ck.faces[0] = d(20); ck.faces[1] = ckNeed() === 2 ? d(20) : null; renderChecks(); };
+  $("ckHero").onclick = () => {
+    if (!S.heroic || ckKept() == null || ck.hero) return;
+    S.heroic = false; ck.hero = true;
+    // reroll the lower die: in a normal roll that's the only die
+    const i = ckNeed() === 2 && ck.faces[1] < ck.faces[0] ? 1 : 0;
+    ck.faces[i] = S.manual ? null : d(20);
+    log(`Heroic Inspiration on ${ck.name} ${KINDS[ck.kind]}: rerolling the ${ckNeed() === 2 ? "lower " : ""}d20${S.manual ? " at the table" : ""}`);
+    save(); renderChecks(); renderTop();
+  };
+  $("ckLog").onclick = () => {
+    const k = ckKept(); if (k == null || !ck.name) return;
+    const total = k + ckMod();
+    const faces = ck.faces.slice(0, ckNeed()).join(", ");
+    log(`${ck.name} ${KINDS[ck.kind]}: ${total} [${faces}${ck.mode !== "norm" ? " " + modeLabel(ck.mode) : ""}] ${sgn(ckMod())}${ck.tides ? " · Tides" : ""}${ck.hero ? " · Heroic" : ""}${ck.dc != null ? ` vs DC ${ck.dc} → ${total >= ck.dc ? "success" : "failure"}` : ck.res ? ` → ${ck.res === "pass" ? "success" : "failure"} (DM's call)` : ""}`);
+    ck.tides = false; ckReset(true); renderChecks(); renderTop();
+  };
+  $("ckPass").onclick = () => { ck.res = ck.res === "pass" ? null : "pass"; renderChecks(); };
+  $("ckFail").onclick = () => { ck.res = ck.res === "fail" ? null : "fail"; renderChecks(); };
+  $("ckClear").onclick = () => { ckReset(false); renderChecks(); renderTop(); };
+
+  /* ---------- Situations: Shield calculator ---------- */
+  function shieldCalc() {
+    const v = $("shIn").value, out = $("shOut");
+    if (v === "") { out.className = "shout"; out.textContent = "Enter the number the DM says hit you."; return; }
+    const n = +v, ac = curAC(), base = ac, withShield = (S.mageArmor ? 15 : 12) + 5;
+    if (S.shield) { out.className = n >= ac ? "shout bad" : "shout good"; out.textContent = n >= ac ? `Shield is already up (AC ${ac}). ${n} still hits.` : `Shield is up: ${n} misses your AC ${ac}.`; return; }
+    if (n < base) { out.className = "shout good"; out.textContent = `${n} misses your AC ${base} anyway. No Shield needed.`; return; }
+    if (n < withShield) { out.className = "shout good"; out.textContent = S.s1 > 0 ? `Cast Shield: AC ${withShield} turns ${n} into a miss.` : `Shield would stop it (AC ${withShield}), but you have no 1st-level slot left.`; return; }
+    out.className = "shout bad"; out.textContent = `${n} beats even AC ${withShield}. Shield won't stop this hit, but it still covers the rest of the round.`;
+  }
+  $("shIn").addEventListener("input", shieldCalc);
+
+  const _renderAll = renderAll;
+  renderAll = function () { _renderAll(); renderChecks(); shieldCalc(); };
+  renderAll();
+})();
+</script>
+</body>
+</html>
