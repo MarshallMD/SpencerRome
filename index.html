@@ -212,6 +212,13 @@
   .hooks li::before { content: counter(hk); position: absolute; left: 12px; top: 10px; font: 600 16px Georgia, "Lora", serif; color: var(--crimson); }
   .hooks b, .hk-gen b { color: var(--gold); font-weight: 600; }
   .hk-gen { font-size: 15px; line-height: 1.55; min-height: 44px; }
+  .hooks li .hk-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .hooks li .hk-row small { color: var(--dim); font-size: 12px; }
+  .hk-use { white-space: nowrap; flex: none; border: 1px solid var(--line); background: var(--panel2); border-radius: 9px; padding: 8px 14px; font-weight: 600; font-size: 13px; min-height: 38px; }
+  .hooks li.used { opacity: .55; }
+  .hooks li.used .hk-txt { text-decoration: line-through; text-decoration-color: var(--dim); }
+  .hooks li.used .hk-use { opacity: 1; border-color: var(--good); color: var(--good); }
+  .hooks li.used::before { content: "✓"; color: var(--good); }
   /* turns & sessions */
   .turnbar { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; }
   .tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -510,7 +517,7 @@
       </div>
     </div>
     <div class="sec">
-      <h2>The list <span>12 hooks</span></h2>
+      <h2>The list <span id="hkCount">12 hooks</span></h2>
       <ol class="hooks" id="hkList"></ol>
     </div>
   </div>
@@ -579,7 +586,7 @@
     s1: 4, s2: 2, sp: 3, innate: 2, hd: 3, potions: 3,
     tides: true, heroic: true, conc: null,
     ac: 13, adv: false, dis: false, useTides: false, hurt: false,
-    manual: false, sessions: [], undo: [], turnSnap: null
+    manual: false, sessions: [], undo: [], turnSnap: null, hooksUsed: {}
   });
 
   let S = fresh();
@@ -629,8 +636,8 @@
     save(); renderLog();
   }
   // snapshots cover everything except history and the undo machinery itself
-  function snapState() { const { sessions, undo, turnSnap, log: _l, ...rest } = S; return JSON.stringify(rest); }
-  function restoreState(json) { const keep = { sessions: S.sessions, undo: S.undo, turnSnap: S.turnSnap, manual: S.manual }; S = Object.assign(fresh(), JSON.parse(json), keep); }
+  function snapState() { const { sessions, undo, turnSnap, hooksUsed, log: _l, ...rest } = S; return JSON.stringify(rest); }
+  function restoreState(json) { const keep = { sessions: S.sessions, undo: S.undo, turnSnap: S.turnSnap, manual: S.manual, hooksUsed: S.hooksUsed }; S = Object.assign(fresh(), JSON.parse(json), keep); }
   function pushUndo(label) {
     const s = curSession(), b = lastBlock(s);
     S.undo.push({ label, snap: snapState(), mark: { sid: s.id, blocks: s.blocks.length, n: b ? b.entries.length : 0 } });
@@ -681,7 +688,7 @@
       <div class="note">Use <b>+ long rest</b> if it's a new in-game day: full HP, slots, Sorcery Points, Innate Sorcery, Hit Dice, Tides and Heroic Inspiration.</div>`);
     const go = rest => {
       newSession($("sessName").value.trim());
-      if (rest) { const keep = { sessions: S.sessions, undo: [], turnSnap: null, ac: S.ac, potions: S.potions, manual: S.manual }; S = Object.assign(fresh(), keep); log("Long rest: everything restored (potions unchanged). Recast Mage Armor."); }
+      if (rest) { const keep = { sessions: S.sessions, undo: [], turnSnap: null, ac: S.ac, potions: S.potions, manual: S.manual, hooksUsed: S.hooksUsed }; S = Object.assign(fresh(), keep); log("Long rest: everything restored (potions unchanged). Recast Mage Armor."); }
       closeSheet(); showTab("act"); toast(`Session ${n} started`);
     };
     $("ssGo").onclick = () => go(false);
@@ -1241,7 +1248,7 @@
     $("lrNo").onclick = closeSheet;
     $("lrGo").onclick = () => {
       pushUndo("Long rest");
-      const keep = { sessions: S.sessions, undo: S.undo, turnSnap: S.turnSnap, ac: S.ac, potions: S.potions, manual: S.manual };
+      const keep = { sessions: S.sessions, undo: S.undo, turnSnap: S.turnSnap, ac: S.ac, potions: S.potions, manual: S.manual, hooksUsed: S.hooksUsed };
       S = Object.assign(fresh(), keep);
       log("Long rest: everything restored (potions unchanged). Recast Mage Armor.");
       closeSheet();
@@ -1405,7 +1412,23 @@
   ];
   const hookHTML = h => `There is a cabal of <b>${esc(h[0])}</b> <b>${esc(h[1])}</b> working with the <b>${esc(h[2])}</b> to <b>${esc(h[3])}</b> ${h[4]} <b>${esc(h[5])}</b> and turn its children into <b>${esc(h[6])}</b>.`;
   const hookText = h => `There is a cabal of ${h[0]} ${h[1]} working with the ${h[2]} to ${h[3]} ${h[4]} ${h[5]} and turn its children into ${h[6]}.`;
-  $("hkList").innerHTML = HOOKS.map(h => `<li>${hookHTML(h)}</li>`).join("");
+  function renderHooks() {
+    const used = S.hooksUsed || (S.hooksUsed = {});
+    $("hkList").innerHTML = HOOKS.map((h, i) => {
+      const u = used[i];
+      return `<li class="${u ? "used" : ""}"><div class="hk-txt">${hookHTML(h)}</div><div class="hk-row"><small>${u ? `Used ${esc(u)}` : "Not used yet"}</small><button class="hk-use" data-hk="${i}" aria-pressed="${!!u}">${u ? "Used ✓" : "Mark used"}</button></div></li>`;
+    }).join("");
+    const n = Object.keys(used).length;
+    $("hkCount").textContent = n ? `${n} of ${HOOKS.length} used` : `${HOOKS.length} hooks`;
+  }
+  $("hkList").addEventListener("click", e => {
+    const b = e.target.closest("[data-hk]"); if (!b) return;
+    const i = b.dataset.hk;
+    if (S.hooksUsed[i]) delete S.hooksUsed[i];
+    else { const s = curSession(false); S.hooksUsed[i] = `${today()}${s && s.n > 0 ? ` · Session ${s.n}${s.title ? ` (${s.title})` : ""}` : ""}`; }
+    save(); renderHooks();
+  });
+  renderHooks();
   let hkCur = null;
   const pick = (i, not) => { let v; do { v = HOOKS[Math.floor(Math.random() * HOOKS.length)]; } while (not && v === not && HOOKS.length > 1); return v; };
   $("hkRoll").onclick = () => {
