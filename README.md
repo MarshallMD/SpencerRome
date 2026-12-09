@@ -1,6 +1,6 @@
 # Spencer Rome
 
-Mobile turn tracker for Spencer Rome, a level 3 Human Wild Magic Sorcerer (D&D 2024 rules).
+Mobile turn tracker for Spencer Rome, a level 5 Human Wild Magic Sorcerer (D&D 2024 rules).
 
 Live app: https://marshallmd.github.io/SpencerRome/
 

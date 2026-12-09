@@ -12,12 +12,12 @@
 <meta name="apple-mobile-web-app-title" content="Spencer Rome">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta property="og:title" content="Spencer Rome · Turn Tracker">
-<meta property="og:description" content="Wild Magic Sorcerer 3 · Street Preacher">
+<meta property="og:description" content="Wild Magic Sorcerer 5 · Street Preacher">
 <meta property="og:image" content="https://marshallmd.github.io/SpencerRome/portrait.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <title>Spencer Rome · Turn Tracker</title>
-<meta name="claude:search" content="A mobile turn tracker for a level 3 Wild Magic sorcerer in D&amp;D 2024. Roll in the app or type in physical table dice; the DM confirms hits and saves. Start and end turns, reset a turn, undo spell casts, and keep a history of committed turns grouped by game session. Also tracks slots, sorcery points and Tides of Chaos, with checks and situation playbooks. Dark ink-and-violet digital character sheet.">
+<meta name="claude:search" content="A mobile turn tracker for a level 5 Wild Magic sorcerer in D&amp;D 2024. Roll in the app or type in physical table dice; the DM confirms hits and saves. Start and end turns, reset a turn, undo spell casts, and keep a history of committed turns grouped by game session. Also tracks slots, sorcery points and Tides of Chaos, with checks and situation playbooks. Dark ink-and-violet digital character sheet.">
 <style>
   :root {
     color-scheme: dark;
@@ -86,6 +86,7 @@
   .tile .cost { position: absolute; top: 9px; right: 9px; font-size: 10px; font-weight: 700; letter-spacing: .5px; padding: 2px 6px; border-radius: 6px; background: var(--panel2); color: var(--muted); }
   .tile.l1 .cost { background: var(--crimson-d); color: #fff; }
   .tile.l2 .cost { background: var(--violet-d); color: #fff; }
+  .tile.l3 .cost { background: #7a5a12; color: #fff; }
   .tile.chaos { border-color: color-mix(in srgb, var(--violet) 45%, var(--line)); }
   .tile:active { transform: scale(.98); }
   .tile[aria-disabled="true"] { opacity: .45; }
@@ -290,7 +291,7 @@
 <body>
 <header>
   <div class="wrap">
-    <div class="title"><div class="who"><img class="avatar" src="avatar.jpg" alt="" width="40" height="40"><h1>Spencer Rome</h1></div><small>Wild Magic Sorcerer 3</small></div>
+    <div class="title"><div class="who"><img class="avatar" src="avatar.jpg" alt="" width="40" height="40"><h1>Spencer Rome</h1></div><small>Wild Magic Sorcerer 5</small></div>
     <div class="vitals">
       <div class="vital hp" id="hpBox">
         <button id="hpMinus" aria-label="Damage">−</button>
@@ -298,8 +299,8 @@
         <button id="hpPlus" aria-label="Heal">+</button>
       </div>
       <div class="vital"><div class="k">AC</div><div class="v" id="acV">12</div></div>
-      <div class="vital"><div class="k">Atk</div><div class="v">+5</div></div>
-      <div class="vital"><div class="k">DC</div><div class="v" id="dcV">13</div></div>
+      <div class="vital"><div class="k">Atk</div><div class="v">+7</div></div>
+      <div class="vital"><div class="k">DC</div><div class="v" id="dcV">15</div></div>
     </div>
     <div class="chips" id="chips"></div>
     <nav class="tabs" id="tabs">
@@ -345,6 +346,7 @@
           <button class="tog" id="togDis"><span>Disadvantage</span><i>cover, prone…</i></button>
           <button class="tog chaos" id="togTides"><span>Use Tides</span><i>next d20</i></button>
           <button class="tog" id="togHurt"><span>Target hurt</span><i>Toll → d12</i></button>
+          <button class="tog chaos" id="togQuick" style="grid-column:1/-1"><span>Quicken next cast</span><i>2 SP · cast it as a Bonus Action</i></button>
         </div>
       </div>
     </div>
@@ -352,26 +354,30 @@
     <div class="sec">
       <h2>Cantrips <span>free</span></h2>
       <div class="tiles">
-        <button class="tile" id="tBurst"><b>Sorcerous Burst</b><span class="s">+5 · 1d8, 8s add a d8 · 120 ft</span>
+        <button class="tile" id="tBurst"><b>Sorcerous Burst</b><span class="s">+7 · 2d8, 8s add a d8 · 120 ft</span>
           <select class="inline" id="burstType" aria-label="Damage type">
             <option>Fire</option><option>Cold</option><option>Lightning</option><option>Thunder</option><option>Acid</option><option>Poison</option><option>Necrotic</option><option>Psychic</option>
           </select>
         </button>
-        <button class="tile" id="tToll"><b>Toll the Dead</b><span class="s" id="tollSub">Wis save · 1d8 necrotic · 60 ft</span></button>
-        <button class="tile" id="tSliver"><b>Mind Sliver</b><span class="s">Int save · 1d6 psychic, −1d4 next save</span></button>
-        <button class="tile" id="tDagger"><b>Dagger</b><span class="s">+4 · 1d4+2 piercing · thrown 20/60</span></button>
+        <button class="tile" id="tToll"><b>Toll the Dead</b><span class="s" id="tollSub">Wis save · 2d8 necrotic · 60 ft</span></button>
+        <button class="tile" id="tSliver"><b>Mind Sliver</b><span class="s">Int save · 2d6 psychic, −1d4 next save</span></button>
+        <button class="tile" id="tShock"><b>Shocking Grasp</b><span class="s">+7 melee · 2d8 lightning · no opportunity attacks</span></button>
+        <button class="tile" id="tDagger"><b>Dagger</b><span class="s">+5 · 1d4+2 piercing · thrown 20/60</span></button>
       </div>
     </div>
 
     <div class="sec">
       <h2>Spells <span>Sorcerer spells with a slot can surge</span></h2>
       <div class="tiles">
-        <button class="tile l1 chaos" id="tChaos"><span class="cost">1st+</span><b>Chaos Bolt</b><span class="s">+5 · 2d8+1d6 · doubles leap</span></button>
-        <button class="tile l2" id="tRay"><span class="cost">2nd</span><b>Scorching Ray</b><span class="s">3 rays · +5 · 2d6 fire each</span></button>
-        <button class="tile l1" id="tCharm"><span class="cost">1st+</span><b>Charm Person</b><span class="s">Wis save · 1 hr · Subtle-able</span></button>
-        <button class="tile l2" id="tSugg"><span class="cost">2nd</span><b>Suggestion</b><span class="s">Wis save · Conc · Subtle-able</span></button>
-        <button class="tile l1" id="tArmor"><span class="cost">1st</span><b>Mage Armor</b><span class="s">AC 15 for 8 hours</span></button>
+        <button class="tile l1 chaos" id="tChaos"><span class="cost">1st+</span><b>Chaos Bolt</b><span class="s">+7 · 2d8+1d6 · doubles leap</span></button>
+        <button class="tile l2" id="tRay"><span class="cost">2nd+</span><b>Scorching Ray</b><span class="s">3 rays · +7 · 2d6 fire each</span></button>
+        <button class="tile l2" id="tHold"><span class="cost">2nd+</span><b>Hold Person</b><span class="s">Wis save · paralyzed · Conc · Twin-able</span></button>
+        <button class="tile l1" id="tCharm"><span class="cost">1st+</span><b>Charm Person</b><span class="s">Wis save · 1 hr · Twin-able</span></button>
+        <button class="tile l2" id="tSugg"><span class="cost">2nd</span><b>Suggestion</b><span class="s">Wis save · Conc · 25 words</span></button>
+        <button class="tile l3" id="tFly"><span class="cost">3rd</span><b>Fly</b><span class="s">60 ft fly speed · Conc · Twin-able</span></button>
+        <button class="tile l2" id="tMisty"><span class="cost">2nd</span><b>Misty Step</b><span class="s">Bonus Action · teleport 30 ft</span></button>
         <button class="tile l1" id="tShield"><span class="cost">1st</span><b>Shield</b><span class="s">Reaction · +5 AC to your turn</span></button>
+        <button class="tile l1" id="tArmor"><span class="cost">1st</span><b>Mage Armor</b><span class="s">AC 15 for 8 hours</span></button>
       </div>
     </div>
 
@@ -425,51 +431,52 @@
 
   <!-- SITUATIONS -->
   <div id="tab-sit" class="hidden">
-    <div class="note" style="margin:0 2px 10px">Open the one that matches what's happening. Numbers are Spencer's at level 3: AC 12 (15 Mage Armor, 20 Shield), 29 HP, spell attack +5, DC 13.</div>
+    <div class="note" style="margin:0 2px 10px">Open the one that matches what's happening. Numbers are Spencer's at level 5: AC 12 (15 Mage Armor, 20 Shield), 47 HP, spell attack +7, DC 15.</div>
 
     <details class="sit"><summary><b>Attacked?</b><span>stop it landing</span></summary>
       <div class="sbody">
         <p>Your defenses come in layers. Work down the list.</p>
         <ol>
           <li><b>Mage Armor, every day, before anything happens.</b> One 1st-level slot buys 8 hours of AC 15. Without it you're at AC 12, and a typical +5 attacker hits you 70% of the time instead of 55%.</li>
-          <li><b>Distance.</b> Your damage reaches 120 ft (Sorcerous Burst, Chaos Bolt, Scorching Ray). Stand where melee enemies have to spend a whole turn reaching you. Behind the front line is home.</li>
-          <li><b>Go first.</b> Initiative +4 with Alert. If an ally rolled higher and you need to act before the enemy, swap with them right after Initiative.</li>
-          <li><b>Shield (reaction, 1st slot).</b> This is your answer to "that hit me." See <b>Hit?</b> below.</li>
-          <li><b>Take the attacker out of the fight.</b> Suggestion ("lay down your weapon and walk away") or Charm Person. A charmed creature can't attack you. Charm Person gets Advantage on the save if you're fighting it, so it's better before swords come out.</li>
-          <li><b>Dodge (your Action).</b> A last resort when you're cornered. Attacks against you have Disadvantage, and you get Advantage on Dex saves, until your next turn.</li>
+          <li><b>Distance.</b> Burst, Chaos Bolt and Scorching Ray reach 120 ft, and Hold Person 60 ft. Stand where melee enemies have to spend a whole turn reaching you.</li>
+          <li><b>Go first.</b> Initiative +5 with Alert. Swap with an ally right after Initiative if you need to act before the enemy.</li>
+          <li><b>Shield (reaction, 1st slot).</b> Your answer to "that hit me." See <b>Hit?</b> below.</li>
+          <li><b>Take the attacker out of the fight.</b> Hold Person (DC 15 Wis, paralyzed) on a humanoid, or <b>Twinned</b> Hold Person on two. Melee hits against a paralyzed target are automatic crits, so point your melee allies at it.</li>
+          <li><b>Fly out of reach.</b> Fly (3rd slot) gives 60 ft of flying for 10 minutes. Most melee enemies simply can't reach you. Concentration, though.</li>
+          <li><b>Dodge (your Action).</b> Last resort. Attacks against you have Disadvantage and you have Advantage on Dex saves until your next turn.</li>
         </ol>
-        <div class="mini"><b>Saves against spells and breath:</b> Con +5, Cha +5, Dex +2, Wis +0. Spend <b>Tides of Chaos</b> on a save you can't afford to fail. Then cast a slotted spell to get it back, with an automatic surge.</div>
+        <div class="mini"><b>Saves:</b> Con +6, Cha +7, Dex +2, Wis +0. Spend <b>Tides of Chaos</b> on a save you can't afford to fail, then cast a slotted spell to get it back, with an automatic surge.</div>
       </div>
     </details>
 
     <details class="sit"><summary><b>Hit?</b><span>Shield · concentration</span></summary>
       <div class="sbody">
-        <p>You get one Reaction per round. Shield is the reaction to save it for.</p>
+        <p>You get one Reaction per round. Shield and War Caster's Reactive Spell both want it, so choose.</p>
         <div class="calc">
           <label for="shIn">Their attack total, if the DM tells you (you know your own AC)</label>
           <div class="row"><input class="numin" id="shIn" type="number" inputmode="numeric" placeholder="–"><span id="shOut" class="shout">Enter the number the DM says hit you.</span></div>
         </div>
         <ol>
           <li><b>If the DM only says "that hits,"</b> Shield is a gamble. It turns the hit into a miss only if the attack beat your AC by 4 or less.</li>
-          <li><b>Shield works on the attack that triggered it.</b> If their total is 15–19 against your AC 15, Shield turns the hit into a miss. At 20 or more it still hits, but the +5 lasts until your next turn and covers every other attack that round.</li>
+          <li><b>Shield works on the attack that triggered it.</b> Against your AC 15, a total of 15–19 becomes a miss. At 20 or more it still hits, but the +5 lasts until your next turn and covers the rest of the round.</li>
           <li><b>Magic Missile?</b> Shield blocks all of it.</li>
-          <li><b>Concentrating on Suggestion?</b> Make a Con save at +5. The DC is 10, or half the damage if that's higher.
-            <table class="sit-t"><tr><td>Damage up to 21 (DC 10)</td><td>80%</td></tr><tr><td>Damage 24 (DC 12)</td><td>70%</td></tr><tr><td>with Tides of Chaos (Advantage)</td><td>96% / 91%</td></tr></table>
-            If you fail by a little, Heroic Inspiration lets you reroll the d20.</li>
-          <li><b>Each hit that gets through means another concentration save.</b> That's the real cost of standing in reach.</li>
+          <li><b>Concentrating on Hold Person, Suggestion or Fly?</b> Con save +6, with <b>Advantage from War Caster</b>. The DC is 10, or half the damage if that's higher.
+            <table class="sit-t"><tr><td>Damage up to 21 (DC 10)</td><td>98%</td></tr><tr><td>Damage 24–25 (DC 12)</td><td>94%</td></tr><tr><td>Damage 30–31 (DC 15)</td><td>84%</td></tr></table>
+            Tides of Chaos adds nothing here, because you already have Advantage. If you still fail, Heroic Inspiration lets you reroll one die.</li>
+          <li><b>Losing Fly drops you.</b> If you lose concentration on Fly while airborne, you fall. Keep Fly for when you're not the main target.</li>
         </ol>
         <div class="mini"><b>Shield and a surge.</b> Shield is a slotted Sorcerer spell, so it can surge. If Tides of Chaos is spent, casting Shield surges automatically and gives Tides back.</div>
       </div>
     </details>
 
-    <details class="sit"><summary><b>Hurt?</b><span>getting HP back</span></summary>
+    <details class="sit"><summary><b>Hurt?</b><span>getting HP back · escaping</span></summary>
       <div class="sbody">
         <ol>
-          <li><b>Bloodied at 14 HP or less.</b> The HP number turns red. Stop trading hits and get out of reach.</li>
-          <li><b>Potion of Healing</b> takes a Bonus Action: 2d4+2, about 7 HP. You carry 3. You can drink one and still cast a spell with your Action.</li>
-          <li><b>Short rest:</b> spend Hit Dice, 3d6 in all, each healing 1d6+3 (about 6.5).</li>
-          <li><b>Make them stop.</b> Subtle Suggestion on the thing hitting you ("Fall back and guard the door") removes an attacker without anyone seeing you cast.</li>
-          <li><b>Get out of reach.</b> You have no bonus-action Disengage. Leaving a melee enemy's reach provokes an opportunity attack, unless you use your Action to Disengage, so plan your exits a turn early.</li>
+          <li><b>Bloodied at 23 HP or less.</b> The HP number turns red. Stop trading hits and get out of reach.</li>
+          <li><b>Misty Step</b> (Bonus Action, 2nd slot): teleport 30 ft. That gets you out of a melee enemy's reach with no opportunity attack, and your Action is still free for a cantrip.</li>
+          <li><b>Shocking Grasp, then walk.</b> On a hit, the target can't make opportunity attacks until its next turn, so you can leave its reach for free without spending a slot.</li>
+          <li><b>Potion of Healing</b> takes a Bonus Action: 2d4+2, about 7 HP. You carry 3.</li>
+          <li><b>Short rest:</b> spend Hit Dice, 5d6 in all, each healing 1d6+3 (about 6.5). <b>Sorcerous Restoration</b> also gives back up to 2 Sorcery Points, once per long rest.</li>
           <li><b>Healer's Kit</b> stabilizes a dying ally without a Medicine check. It won't heal you.</li>
         </ol>
       </div>
@@ -477,21 +484,23 @@
 
     <details class="sit"><summary><b>Planning your turn?</b><span>slots · action economy</span></summary>
       <div class="sbody">
-        <p><b>The 2024 rule that shapes everything:</b> you can spend only <b>one spell slot per turn</b> on casting. A leveled spell plus a cantrip is fine. Two leveled spells is not.</p>
+        <p><b>The 2024 rule that shapes everything:</b> you can spend only <b>one spell slot per turn</b> on casting. A leveled spell plus a cantrip is fine, even when one of them is Quickened. Two leveled spells is not.</p>
         <table class="sit-t">
-          <tr><th>Turn</th><th>Uses</th><th>Typical vs AC 14</th></tr>
-          <tr><td>Steady: Sorcerous Burst</td><td>nothing</td><td>≈ 3 (5.1 on a hit)</td></tr>
-          <tr><td>Ignite: Innate Sorcery + Scorching Ray</td><td>2nd slot, Bonus Action</td><td>≈ 17.6 (all 3 rays, Adv)</td></tr>
-          <tr><td>Chaos: Chaos Bolt</td><td>1st slot</td><td>≈ 7.5, 12.5% to leap</td></tr>
-          <tr><td>Chaos Bolt with Innate Sorcery</td><td>1st slot</td><td>≈ 10.5</td></tr>
-          <tr><td>Pulpit: Subtle Suggestion</td><td>2nd slot + 1 SP</td><td>one enemy out of the fight</td></tr>
+          <tr><th>Turn</th><th>Uses</th><th>Typical vs AC 15</th></tr>
+          <tr><td>Steady: Sorcerous Burst</td><td>nothing</td><td>≈ 6.6 (10.2 on a hit)</td></tr>
+          <tr><td>Ignite: Innate Sorcery + Scorching Ray</td><td>2nd slot, Bonus Action</td><td>≈ 18.4 (3 rays, Adv)</td></tr>
+          <tr><td>Burst turn: Quickened Ray + Burst, Innate on</td><td>2nd slot + 2 SP</td><td>≈ 27</td></tr>
+          <tr><td>Chaos Bolt, 3rd slot, Innate on</td><td>3rd slot</td><td>≈ 17 (2d8+3d6)</td></tr>
+          <tr><td>Lockdown: Twinned Hold Person</td><td>2nd slot + 1 SP</td><td>two humanoids at DC 15</td></tr>
         </table>
         <ul>
-          <li><b>Innate Sorcery first</b> in a real fight. It's a Bonus Action that lasts 10 rounds and makes every Burst, Bolt and Ray roll with Advantage. You have 2 a day.</li>
-          <li><b>Slot plan for a day:</b> 1st slots go to Mage Armor, one Shield, and two Chaos Bolts or a Charm. 2nd slots go to one Scorching Ray and one Suggestion, or two Rays in a heavy day.</li>
-          <li><b>Empowered</b> belongs on Scorching Ray (6 dice to choose from) or on a Chaos Bolt where one d8 would make a pair. It's rarely worth it on a cantrip.</li>
-          <li><b>Mind Sliver before control.</b> It hits Int, which is weak for most monsters, and takes 1d4 off their next save. Use it the turn before your own Suggestion or an ally's save spell.</li>
-          <li><b>Target choice:</b> Burst against low AC, Toll the Dead against high AC or anything already hurt (1d12).</li>
+          <li><b>Innate Sorcery first</b> in a real fight. It's a Bonus Action that lasts 10 rounds, gives Advantage on Burst, Bolt, Shocking Grasp and Ray, and raises your DC to 16. You have 2 a day.</li>
+          <li><b>Quickened (2 SP)</b> turns the next spell into a Bonus Action. Best use: a Quickened Scorching Ray or Chaos Bolt plus a cantrip as your Action. It can't make two leveled spells in one turn.</li>
+          <li><b>Twinned (1 SP)</b> adds one target to Hold Person, Charm Person or Fly. It's the cheapest Sorcery Point you'll spend.</li>
+          <li><b>One Metamagic per spell.</b> You can't Twin and Quicken the same cast.</li>
+          <li><b>Sorcery Point budget:</b> 5 a day plus 2 back from Sorcerous Restoration. That's roughly two Quickened turns and a Twin, or five Twins.</li>
+          <li><b>Mind Sliver before Hold Person.</b> It takes 1d4 off the target's next save. Fire it the turn before.</li>
+          <li><b>3rd-level slots (2):</b> Fly, a 4-ray Scorching Ray, a 3rd-level Chaos Bolt, or Hold Person on two humanoids without spending SP.</li>
         </ul>
       </div>
     </details>
@@ -499,11 +508,11 @@
     <details class="sit"><summary><b>Talking your way through?</b><span>preacher · face</span></summary>
       <div class="sbody">
         <ol>
-          <li><b>Your skills:</b> Deception, Intimidation and Persuasion are all +5. Performance +3. Insight only +0, so you're better at selling than at reading people.</li>
-          <li><b>Subtle Suggestion</b> (2nd slot + 1 SP). No words of power, no gestures, no honey, so nobody sees you cast. Keep the suggestion to 25 words or fewer, and make it something they could see themselves doing.</li>
-          <li><b>Subtle Charm Person</b> (1st slot + 1 SP). Charmed for an hour. When it ends, they <b>know</b> they were charmed, so finish your business before then.</li>
+          <li><b>Your skills:</b> Deception, Intimidation and Persuasion are all +7. Performance +4. Insight only +0, so you're better at selling than at reading people.</li>
+          <li><b>Suggestion</b> (2nd slot, DC 15 Wis). Keep the suggestion to 25 words or fewer and make it something they could see themselves doing. Without Subtle Spell, people can see you casting, so do it where that doesn't matter, or have an ally draw attention first.</li>
+          <li><b>Twinned Charm Person</b> (1st slot + 1 SP): two people charmed for an hour. When it ends they <b>know</b> they were charmed, so finish your business before then.</li>
           <li><b>Message</b> lets you whisper to an ally across the room without the mark hearing.</li>
-          <li><b>Disguise Kit</b> proficiency: a disguise plus Deception +5 covers most cons.</li>
+          <li><b>Disguise Kit</b> +7: a disguise plus Deception +7 covers most cons.</li>
           <li><b>Heroic Inspiration</b> works out of combat too. Use it on the roll that matters in the scene.</li>
         </ol>
       </div>
@@ -512,11 +521,12 @@
     <details class="sit"><summary><b>Wild Magic?</b><span>surges · Tides loop</span></summary>
       <div class="sbody">
         <ol>
-          <li><b>The surge check is your choice.</b> After a slotted Sorcerer spell (once per turn), you <i>may</i> roll a d20, and a 20 means a surge. Skip it on a turn where chaos would hurt you, like when you're surrounded or at low HP.</li>
+          <li><b>The surge check is your choice.</b> After a slotted Sorcerer spell (once per turn), you <i>may</i> roll a d20, and a 20 means a surge. Skip it on a turn where chaos would hurt you.</li>
           <li><b>Tides of Chaos turns surges on.</b> When you spend it for Advantage, your next slotted spell surges automatically and gives Tides back. Spend it when you <i>want</i> chaos.</li>
           <li><b>Heroic Inspiration can reroll the Surge table roll,</b> but you have to take the new result.</li>
           <li><b>A surge that casts a spell</b> can't take Metamagic.</li>
           <li><b>Cantrips never surge.</b> If you need a quiet turn, cast a cantrip.</li>
+          <li><b>Coming at level 6:</b> Bend Luck. Spend 1 Sorcery Point as a Reaction to add or subtract 1d4 on someone else's D20 Test.</li>
         </ol>
       </div>
     </details>
@@ -543,13 +553,15 @@
       <div class="card" id="resList"></div>
     </div>
     <div class="sec">
-      <h2>Font of Magic <span>SP max 3</span></h2>
+      <h2>Font of Magic <span>SP max 5</span></h2>
       <div class="card">
         <div class="grid2">
           <button class="btn" id="f1toSP">1st slot → +1 SP</button>
-          <button class="btn" id="f2toSP">2nd slot → +2 SP</button>
           <button class="btn" id="fSPto1">2 SP → 1st slot <small>(BA)</small></button>
+          <button class="btn" id="f2toSP">2nd slot → +2 SP</button>
           <button class="btn" id="fSPto2">3 SP → 2nd slot <small>(BA)</small></button>
+          <button class="btn" id="f3toSP">3rd slot → +3 SP</button>
+          <button class="btn" id="fSPto3">5 SP → 3rd slot <small>(BA)</small></button>
         </div>
         <div class="note">Slots you create vanish on a long rest. Converting a slot takes no action.</div>
       </div>
@@ -558,6 +570,7 @@
       <h2>Rest</h2>
       <div class="grid2">
         <button class="btn" id="rHD">Spend Hit Die (1d6+3)</button>
+        <button class="btn chaos" id="rRestore">Sorcerous Restoration (+2 SP)</button>
         <button class="btn primary" id="rLong">Long rest</button>
       </div>
     </div>
@@ -566,10 +579,12 @@
       <div class="card ref">
         <p><b>Wild Magic Surge.</b> Once per turn, after you cast a Sorcerer spell with a slot, you may roll a d20. On a 20, roll d100 on the PHB Surge table. A surge that casts a spell can't take Metamagic.</p>
         <p><b>Tides of Chaos.</b> Advantage on one D20 Test, declared before you roll. It comes back when you cast a slotted Sorcerer spell (that cast surges automatically) or on a long rest.</p>
-        <p><b>Innate Sorcery.</b> Bonus Action, 1 minute, 2 per long rest. Advantage on Sorcerer spell attacks, save DC 14.</p>
-        <p><b>Subtle (1 SP).</b> Cast with no verbal, somatic or material components. <b>Empowered (1 SP).</b> After a damage roll, reroll up to 3 damage dice and keep the new rolls. It stacks with Subtle.</p>
+        <p><b>Innate Sorcery.</b> Bonus Action, 1 minute, 2 per long rest. Advantage on Sorcerer spell attacks, save DC 16.</p>
+        <p><b>Quickened Spell (2 SP).</b> Cast a spell with a casting time of an Action as a Bonus Action. Still only one spell slot per turn. <b>Twinned Spell (1 SP).</b> A spell that gains a target when upcast gets one more target (Hold Person, Charm Person, Fly). One Metamagic per spell.</p>
+        <p><b>Sorcerous Restoration.</b> When you finish a short rest, regain up to 2 spent Sorcery Points. Once per long rest.</p>
+        <p><b>War Caster.</b> Advantage on Con saves to keep concentration. When a creature provokes an opportunity attack by leaving your reach, you can use your Reaction to cast a 1-action spell at only that creature instead.</p>
         <p><b>Heroic Inspiration.</b> Reroll any one die right after rolling it, and keep the new roll. Comes back on a long rest.</p>
-        <p><b>Alert.</b> Initiative +4. After rolling, you can swap your Initiative with a willing ally.</p>
+        <p><b>Alert.</b> Initiative +5. After rolling, you can swap your Initiative with a willing ally.</p>
       </div>
     </div>
   </div>
@@ -591,21 +606,40 @@
 <script>
 (() => {
   /* ---------- constants ---------- */
-  const MAXHP = 29, ATK = 5, DC = 13, CHA = 3;
-  const MAX = { s1: 4, s2: 2, sp: 3, innate: 2, hd: 3, potions: 3 };
+  const LEVEL = 5, MAXHP = 47, ATK = 7, DC = 15, CHA = 4;
+  const MAX = { s1: 4, s2: 3, s3: 2, sp: 5, innate: 2, hd: 5, potions: 3 };
+  const ord = l => ["", "1st", "2nd", "3rd"][l];
   const CHAOS_TYPES = ["", "Acid", "Cold", "Fire", "Force", "Lightning", "Poison", "Psychic", "Thunder"];
   const KEY = "spencer-rome-l3-v1";
 
   const fresh = () => ({
     hp: MAXHP, temp: 0, mageArmor: false, shield: false, innateOn: false,
-    s1: 4, s2: 2, sp: 3, innate: 2, hd: 3, potions: 3,
+    level: LEVEL, s1: 4, s2: 3, s3: 2, sp: 5, innate: 2, hd: 5, potions: 3, restUsed: false, qNext: false,
     tides: true, heroic: true, conc: null,
     ac: 13, adv: false, dis: false, useTides: false, hurt: false,
     manual: false, sessions: [], undo: [], turnSnap: null, hooksUsed: {}
   });
 
   let S = fresh();
-  try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
+  let leveledFrom = null;
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const old = JSON.parse(raw);
+      S = Object.assign(fresh(), old);
+      // level-up migration: keep what's been spent, add the new resources on top
+      const was = old.level || 3;
+      if (was < LEVEL) {
+        S.hp = Math.min(MAXHP, (old.hp ?? 29) + 18);
+        S.s2 = Math.min(MAX.s2, (old.s2 ?? 2) + 1);
+        S.s3 = MAX.s3;
+        S.sp = Math.min(MAX.sp, (old.sp ?? 3) + 2);
+        S.hd = Math.min(MAX.hd, (old.hd ?? 3) + 2);
+        S.level = LEVEL; S.undo = []; S.turnSnap = null; S.restUsed = false;
+        leveledFrom = was;
+      }
+    }
+  } catch (e) {}
   // one-time migration: the old flat roll log becomes an "earlier rolls" session
   if (Array.isArray(S.log)) {
     if (S.log.length && !S.sessions.length) S.sessions.push({ id: Date.now() - 1, n: 0, title: "Earlier rolls", started: "before sessions", turnCount: 0, blocks: [{ type: "off", entries: S.log.slice().reverse() }] });
@@ -740,7 +774,7 @@
     return a;
   }
   function attack(bonus, isSpell) { const r = d20({ adv: isSpell && S.innateOn }); r.bonus = bonus; r.isAtk = true; r.conf = null; return settle(r); }
-  function check(bonus) { const r = d20({}); r.bonus = bonus; r.isAtk = false; return settle(r); }
+  function check(bonus, adv = false) { const r = d20({ adv }); r.bonus = bonus; r.isAtk = false; return settle(r); }
 
   /* ---------- result model ---------- */
   let R = null;          // current result in the sheet
@@ -754,7 +788,7 @@
     const a = R.atks[0];
     if (!a.hit) { R.dmg = []; return; }
     const base = R.dmg.filter(x => x.tag !== "burst+"), ex = R.dmg.filter(x => x.tag === "burst+");
-    fit(base, a.crit ? 2 : 1, 8, "burst");
+    fit(base, a.crit ? 4 : 2, 8, "burst");
     for (let k = 0; k < 6; k++) {
       const need = Math.min(CHA, base.concat(ex).filter(x => x.v === 8).length);
       if (ex.length === need) break;
@@ -768,7 +802,7 @@
     if (!R) return;
     if (R.atks) R.atks.forEach(settle);
     if (R.kind === "burst") burstFix();
-    if (R.kind === "weapon") { const a = R.atks[0]; if (a.hit) fit(R.dmg, a.crit ? 2 : 1, 4); else R.dmg = []; }
+    if (R.kind === "weapon") { const a = R.atks[0]; if (a.hit) fit(R.dmg, (a.crit ? 2 : 1) * R.dn, R.ds); else R.dmg = []; }
     if (R.bolts) {
       R.bolts.forEach(b => {
         settle(b.atk);
@@ -795,61 +829,82 @@
 
   /* ---------- cantrips & weapon ---------- */
   function castCantrip(kind) {
-    pushUndo({ burst: "Sorcerous Burst", toll: "Toll the Dead", sliver: "Mind Sliver", dagger: "Dagger" }[kind]);
+    pushUndo({ burst: "Sorcerous Burst", toll: "Toll the Dead", sliver: "Mind Sliver", dagger: "Dagger", shock: "Shocking Grasp" }[kind] + (S.qNext && kind !== "dagger" && S.sp >= 2 ? " (Quickened)" : ""));
     if (kind === "burst") R = { kind: "burst", name: "Sorcerous Burst", type: $("burstType").value, atks: [attack(ATK, true)], dmg: [], spellDmg: true };
-    else if (kind === "toll") R = { kind: "save", name: "Toll the Dead", saveTxt: `DC ${curDC()} Wisdom save · necrotic`, dmg: dice(1, S.hurt ? 12 : 8), spellDmg: true, after: "No damage if the target succeeds." };
-    else if (kind === "sliver") R = { kind: "save", name: "Mind Sliver", saveTxt: `DC ${curDC()} Intelligence save · psychic`, dmg: dice(1, 6), spellDmg: true, after: "On a failed save, the target also subtracts 1d4 from its next saving throw before the end of your next turn." };
-    else if (kind === "dagger") R = { kind: "weapon", name: "Dagger", type: "piercing", atks: [attack(4, false)], dmg: [], flat: 2 };
+    else if (kind === "toll") R = { kind: "save", name: "Toll the Dead", saveTxt: `DC ${curDC()} Wisdom save · necrotic`, dmg: dice(2, S.hurt ? 12 : 8), spellDmg: true, after: "No damage if the target succeeds." };
+    else if (kind === "sliver") R = { kind: "save", name: "Mind Sliver", saveTxt: `DC ${curDC()} Intelligence save · psychic`, dmg: dice(2, 6), spellDmg: true, after: "On a failed save, the target also subtracts 1d4 from its next saving throw before the end of your next turn." };
+    else if (kind === "dagger") R = { kind: "weapon", name: "Dagger", type: "piercing", atks: [attack(5, false)], dmg: [], flat: 2, dn: 1, ds: 4 };
+    else if (kind === "shock") R = { kind: "weapon", name: "Shocking Grasp", type: "lightning", atks: [attack(ATK, true)], dmg: [], flat: 0, dn: 2, ds: 8, spellDmg: true, after: "On a hit, the target can't make opportunity attacks until the start of its next turn." };
+    if (kind !== "dagger" && S.qNext && S.sp >= 2) { S.sp -= 2; S.qNext = false; R.quick = true; }
     R.slot = 0; resolve(); save(); showResult(true);
   }
 
   /* ---------- slotted spells ---------- */
-  const haveSlot = l => (l === 1 ? S.s1 > 0 : S.s2 > 0);
-  const spendSlot = l => { if (l === 1) S.s1--; else S.s2--; };
+  const haveSlot = l => S["s" + l] > 0;
+  const spendSlot = l => { S["s" + l]--; };
   const SPELLS = {
-    chaos: { name: "Chaos Bolt", levels: [1, 2], subtle: false, desc: "Ranged spell attack, 120 ft. 2d8 + 1d6 per slot level. Pick one d8 for the damage type. If the d8s match, it leaps." },
-    ray: { name: "Scorching Ray", levels: [2], subtle: false, desc: "Three rays, 120 ft. Each is its own attack roll, 2d6 fire on a hit." },
-    charm: { name: "Charm Person", levels: [1, 2], subtle: true, desc: "30 ft, Wisdom save (Advantage if you're fighting it). Charmed for 1 hour. +1 target per slot level above 1st." },
-    sugg: { name: "Suggestion", levels: [2], subtle: true, desc: "30 ft, Wisdom save. Concentration, up to 8 hours. 25 words or fewer. Material: a drop of honey." },
-    armor: { name: "Mage Armor", levels: [1], subtle: false, desc: "Touch, 8 hours. Base AC becomes 15." },
-    shield: { name: "Shield", levels: [1], subtle: false, desc: "Reaction when you're hit or targeted by Magic Missile. +5 AC until the start of your next turn." }
+    chaos: { name: "Chaos Bolt", levels: [1, 2, 3], quick: true, desc: "Ranged spell attack, 120 ft. 2d8 + 1d6 per slot level. Pick one d8 for the damage type. If the d8s match, it leaps." },
+    ray: { name: "Scorching Ray", levels: [2, 3], quick: true, desc: "Three rays (+1 per slot level above 2nd), 120 ft. Each is its own attack roll, 2d6 fire on a hit." },
+    hold: { name: "Hold Person", levels: [2, 3], quick: true, twin: true, conc: true, desc: "60 ft, Wisdom save, humanoids only. Paralyzed; it repeats the save at the end of each of its turns. Concentration, 1 minute. +1 target per slot level above 2nd." },
+    charm: { name: "Charm Person", levels: [1, 2, 3], quick: true, twin: true, desc: "30 ft, Wisdom save (Advantage if you're fighting it). Charmed for 1 hour. +1 target per slot level above 1st." },
+    sugg: { name: "Suggestion", levels: [2, 3], quick: true, conc: true, desc: "30 ft, Wisdom save. Concentration, up to 8 hours. 25 words or fewer. Material: a drop of honey." },
+    fly: { name: "Fly", levels: [3], quick: true, twin: true, conc: true, desc: "Touch. A willing creature gains a 60 ft fly speed. Concentration, 10 minutes. If it ends while aloft, the creature falls. +1 target per slot level above 3rd." },
+    misty: { name: "Misty Step", levels: [2, 3], desc: "Bonus Action. Teleport up to 30 ft to an unoccupied space you can see. No opportunity attacks." },
+    armor: { name: "Mage Armor", levels: [1], desc: "Touch, 8 hours. Base AC becomes 15." },
+    shield: { name: "Shield", levels: [1], desc: "Reaction when you're hit or targeted by Magic Missile. +5 AC until the start of your next turn." }
+  };
+  const targetsFor = (kind, lvl, mm) => {
+    const base = kind === "charm" ? lvl : kind === "hold" ? lvl - 1 : kind === "fly" ? lvl - 2 : 1;
+    return base + (mm === "twin" ? 1 : 0);
   };
 
   function castSheet(kind) {
     const sp = SPELLS[kind];
     let lvl = sp.levels.find(haveSlot) || sp.levels[0];
-    let subtle = false;
+    let mm = sp.quick && S.qNext ? "quick" : null;
     const draw = () => {
-      const lvBtns = sp.levels.map(l => `<button class="btn ${l === lvl ? "on" : ""}" data-l="${l}" ${haveSlot(l) ? "" : "disabled"}>${l === 1 ? "1st" : "2nd"} slot · ${l === 1 ? S.s1 : S.s2} left</button>`).join("");
+      const lvBtns = sp.levels.map(l => `<button class="btn ${l === lvl ? "on" : ""}" data-l="${l}" ${haveSlot(l) ? "" : "disabled"}>${ord(l)} · ${S["s" + l]} left</button>`).join("");
+      const mmBtns = (sp.twin ? `<button class="btn ${mm === "twin" ? "on" : ""}" data-mm="twin" ${S.sp < 1 && mm !== "twin" ? "disabled" : ""}>Twinned (1 SP)${mm === "twin" ? " ✓" : ""}</button>` : "")
+        + (sp.quick ? `<button class="btn ${mm === "quick" ? "on" : ""}" data-mm="quick" ${S.sp < 2 && mm !== "quick" ? "disabled" : ""}>Quickened (2 SP)${mm === "quick" ? " ✓" : ""}</button>` : "");
+      const tg = targetsFor(kind, lvl, mm);
       openSheet(`
         <h3>${sp.name}</h3>
         <div class="sub">${sp.desc}</div>
         <div class="opt" id="lvOpt">${lvBtns}</div>
-        ${sp.subtle ? `<div class="opt"><button class="btn ${subtle ? "on" : ""}" id="subBtn" ${S.sp < 1 && !subtle ? "disabled" : ""}>Subtle Spell (1 SP) ${subtle ? "✓" : ""}</button></div>` : ""}
+        ${mmBtns ? `<div class="opt" id="mmOpt">${mmBtns}</div><div class="note" style="margin-top:0">One Metamagic per spell. SP left: ${S.sp}.${["hold", "charm", "fly"].includes(kind) ? ` Targets: <b>${tg}</b>.` : ""}${mm === "quick" ? " Quickened: cast as a Bonus Action. No other slotted spell this turn." : ""}</div>` : ""}
         ${S.tides ? "" : `<div class="surgebox"><b>Tides of Chaos is spent.</b> This cast will recharge it and surge automatically.</div>`}
+        ${sp.conc && S.conc ? `<div class="note">Casting this ends your concentration on <b>${esc(S.conc)}</b>.</div>` : ""}
         <div class="opt"><button class="btn primary" id="goCast" ${haveSlot(lvl) ? "" : "disabled"}>${haveSlot(lvl) ? `Cast ${sp.name}` : "No slot left"}</button><button class="btn" id="cancelCast">Cancel</button></div>`);
       document.querySelectorAll("#lvOpt button").forEach(b => b.onclick = () => { lvl = +b.dataset.l; draw(); });
-      if ($("subBtn")) $("subBtn").onclick = () => { subtle = !subtle; draw(); };
-      $("goCast").onclick = () => doCast(kind, lvl, subtle);
+      document.querySelectorAll("#mmOpt button").forEach(b => b.onclick = () => { mm = mm === b.dataset.mm ? null : b.dataset.mm; draw(); });
+      $("goCast").onclick = () => doCast(kind, lvl, mm);
       $("cancelCast").onclick = closeSheet;
     };
     draw();
   }
 
-  function doCast(kind, lvl, subtle) {
+  function doCast(kind, lvl, mm) {
     if (!haveSlot(lvl)) return;
     const sp = SPELLS[kind];
-    pushUndo(`${sp.name} (${lvl === 1 ? "1st" : "2nd"}-level slot${subtle ? " + Subtle" : ""})`);
+    const cost = mm === "twin" ? 1 : mm === "quick" ? 2 : 0;
+    if (S.sp < cost) mm = null;
+    pushUndo(`${sp.name} (${ord(lvl)}-level slot${mm === "twin" ? " + Twinned" : mm === "quick" ? " + Quickened" : ""})`);
     spendSlot(lvl);
-    if (subtle) S.sp = Math.max(0, S.sp - 1);
+    if (mm) S.sp -= (mm === "twin" ? 1 : 2);
+    S.qNext = false;
     const autoSurge = !S.tides;   // Tides spent: this slotted cast recharges it and surges automatically
     if (autoSurge) S.tides = true;
-    R = { kind, name: sp.name, slot: lvl, subtle, spellDmg: true, empowered: false, dmg: [],
+    R = { kind, name: sp.name, slot: lvl, mm, spellDmg: true, dmg: [],
           surge: autoSurge ? { auto: true, d100: die(100) } : { auto: false, checked: false } };
+    const tg = targetsFor(kind, lvl, mm);
+    const mmTxt = mm === "twin" ? " · Twinned" : mm === "quick" ? " · Quickened" : "";
     if (kind === "chaos") R.bolts = [bolt(lvl)];
     else if (kind === "ray") R.rays = Array.from({ length: 3 + (lvl - 2) }, () => ({ atk: attack(ATK, true), dice: [] }));
-    else if (kind === "charm") { R.saveTxt = `DC ${curDC()} Wisdom save · ${lvl} target${lvl > 1 ? "s" : ""}${subtle ? " · Subtle" : ""}`; R.after = "Advantage on the save if you or your allies are fighting it. It ends if you or your allies damage the target."; }
-    else if (kind === "sugg") { R.saveTxt = `DC ${curDC()} Wisdom save${subtle ? " · Subtle" : ""}`; R.after = "Concentration started. It ends if you or an ally damages the target."; S.conc = "Suggestion"; }
+    else if (kind === "charm") { R.saveTxt = `DC ${curDC()} Wisdom save · ${tg} target${tg > 1 ? "s" : ""}${mmTxt}`; R.after = "Advantage on the save if you or your allies are fighting it. It ends if you or your allies damage the target."; }
+    else if (kind === "hold") { R.saveTxt = `DC ${curDC()} Wisdom save · ${tg} humanoid${tg > 1 ? "s" : ""}${mmTxt}`; R.after = "Paralyzed targets repeat the save at the end of each of their turns. Melee hits within 5 ft are automatic crits."; S.conc = "Hold Person"; }
+    else if (kind === "sugg") { R.saveTxt = `DC ${curDC()} Wisdom save${mmTxt}`; R.after = "Concentration started. It ends if you or an ally damages the target."; S.conc = "Suggestion"; }
+    else if (kind === "fly") { S.conc = "Fly"; R.after = `Fly on ${tg} creature${tg > 1 ? "s" : ""}${mmTxt}: 60 ft fly speed for 10 minutes. Concentration. If it ends, they fall.`; }
+    else if (kind === "misty") { R.after = "Teleport up to 30 ft (Bonus Action). Your Action is free for a cantrip."; }
     else if (kind === "armor") { S.mageArmor = true; R.after = "Mage Armor active: AC 15 for 8 hours."; }
     else if (kind === "shield") { S.shield = true; R.after = `Shield up: AC ${curAC()} until the start of your next turn.`; }
     resolve(); save(); showResult(true);
@@ -889,7 +944,7 @@
   function showResult(first = false) {
     if (!R) return;
     REG = {}; ATKS = {};
-    let h = `<h3>${esc(R.name)}${R.slot ? ` <span class="note">(${R.slot === 1 ? "1st" : "2nd"}-level slot${R.subtle ? ", Subtle" : ""})</span>` : ""}</h3>`;
+    let h = `<h3>${esc(R.name)}${R.slot ? ` <span class="note">(${ord(R.slot)}-level slot${R.mm === "twin" ? ", Twinned" : R.mm === "quick" ? ", Quickened" : ""})</span>` : R.quick ? ` <span class="note">(Quickened)</span>` : ""}</h3>`;
     if (S.manual && first) h += `<div class="note" style="margin-top:0">Roll at the table and type each die. Tell the DM your total and tap their call.</div>`;
     else if (first && (R.atks || R.bolts || R.rays)) h += `<div class="note" style="margin-top:0">Tell the DM your total and tap their call. Damage dice appear on a hit.</div>`;
 
@@ -902,8 +957,8 @@
       }
       h += `</div>`;
     }
-    if (R.kind === "save" || R.kind === "charm" || R.kind === "sugg") {
-      const lab = R.kind === "save" ? ["Target failed", "Target saved"] : ["It worked", "They resisted"];
+    if (R.kind === "save" || R.kind === "charm" || R.kind === "sugg" || R.kind === "hold") {
+      const lab = R.kind === "save" ? ["Target failed", "Target saved"] : R.kind === "hold" ? ["Paralyzed", "They resisted"] : ["It worked", "They resisted"];
       const res = R.saveRes;
       h += `<div class="result"><div class="hd"><b>${esc(R.saveTxt)}</b>${res ? `<button class="verdict ${res === "fail" ? "hit" : "miss"} vbtn" data-sres="undo">${res === "fail" ? (R.kind === "save" ? "FAILED" : "WORKED") : (R.kind === "save" ? "SAVED" : "RESISTED")} <small>change</small></button>` : ""}</div>`;
       if (R.dmg.length) h += `<div class="dice">${diceHTML(R.dmg, "dmg")}</div>${totLine(R.dmg, res === "save" ? "no damage: the target saved" : "damage if the save fails")}`;
@@ -911,7 +966,8 @@
       if (R.after) h += `<div class="note">${esc(R.after)}</div>`;
       h += `</div>`;
     }
-    if (R.kind === "armor" || R.kind === "shield") h += `<div class="result"><b>${esc(R.after)}</b></div>`;
+    if (R.kind === "armor" || R.kind === "shield" || R.kind === "fly" || R.kind === "misty") h += `<div class="result"><b>${esc(R.after)}</b></div>`;
+    if (R.kind === "weapon" && R.after && R.atks[0].hit) h += `<div class="note">${esc(R.after)}</div>`;
 
     if (R.kind === "chaos") {
       R.bolts.forEach((b, bi) => {
@@ -961,16 +1017,13 @@
     if (anyDice) {
       if (!S.manual) {
         h += `<div class="opt">`;
-        if (dmgSpell) h += `<button class="btn ${R.empowered ? "" : "primary"}" id="empBtn" ${canEmpower() ? "" : "disabled"}>Empowered: reroll ${sel.size || ""} (1 SP)</button>`;
         h += `<button class="btn chaos" id="heroBtn" ${S.heroic && sel.size === 1 ? "" : "disabled"}>Heroic reroll (1 die)</button></div>`;
-        h += `<div class="note">Tap dice to select them. ${dmgSpell ? (R.empowered ? "Empowered already used on this cast." : `Empowered rerolls up to ${CHA} damage dice (SP left: ${S.sp}).`) : ""} Heroic Inspiration: ${S.heroic ? "ready" : "spent"}.</div>`;
+        h += `<div class="note">Tap a die to select it for a Heroic Inspiration reroll. Heroic Inspiration: ${S.heroic ? "ready" : "spent"}.</div>`;
       } else {
         h += `<div class="opt">`;
-        if (dmgSpell) h += `<button class="btn ${R.empowered ? "" : "primary"}" id="empBtnM" ${!R.empowered && S.sp >= 1 ? "" : "disabled"}>${R.empowered ? "Empowered used ✓" : "Empowered (1 SP)"}</button>`;
         h += `<button class="btn chaos" id="heroBtnM" ${S.heroic && !R.heroUsed ? "" : "disabled"}>${R.heroUsed ? "Heroic used ✓" : "Heroic Inspiration"}</button></div>`;
-        if (R.empowered) h += `<div class="tablenote">Empowered: reroll up to ${CHA} damage dice at the table and type the new values over the old ones. You keep the new rolls.</div>`;
         if (R.heroUsed) h += `<div class="tablenote">Heroic Inspiration: reroll one die at the table and type the new value. You keep the new roll.</div>`;
-        if (!R.empowered && !R.heroUsed) h += `<div class="note">Tap any die to change its value. ${dmgSpell ? `SP left: ${S.sp}. ` : ""}Heroic Inspiration: ${S.heroic ? "ready" : "spent"}.</div>`;
+        if (!R.heroUsed) h += `<div class="note">Tap any die to change its value. Heroic Inspiration: ${S.heroic ? "ready" : "spent"}.</div>`;
       }
     }
 
@@ -1002,7 +1055,7 @@
     });
     document.querySelectorAll("[data-sres]").forEach(b => b.onclick = () => {
       const v = b.dataset.sres; R.saveRes = v === "undo" ? null : v;
-      if (R.kind === "sugg") S.conc = R.saveRes === "save" ? (S.conc === "Suggestion" ? null : S.conc) : "Suggestion";
+      if (R.kind === "sugg" || R.kind === "hold") { const nm = R.kind === "sugg" ? "Suggestion" : "Hold Person"; S.conc = R.saveRes === "save" ? (S.conc === nm ? null : S.conc) : nm; }
       save(); showResult();
     });
     document.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { const [bi, t] = b.dataset.type.split(":").map(Number); R.bolts[bi].typeIdx = t; showResult(); });
@@ -1017,9 +1070,7 @@
       inp.addEventListener("change", () => { const t = inp.value.replace(/\D/g, ""); if (t) commit(id, t, inp); else { x.v = null; resolve(); showResult(); } });
       inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const t = inp.value.replace(/\D/g, ""); if (t) commit(id, t, inp); } });
     });
-    if ($("empBtn")) $("empBtn").onclick = empower;
     if ($("heroBtn")) $("heroBtn").onclick = heroic;
-    if ($("empBtnM")) $("empBtnM").onclick = () => { if (R.empowered || S.sp < 1) return; S.sp--; R.empowered = true; log(`Empowered Spell (1 SP) on ${R.name}: rerolling at the table`); save(); showResult(); };
     if ($("heroBtnM")) $("heroBtnM").onclick = () => { if (!S.heroic || R.heroUsed) return; S.heroic = false; R.heroUsed = true; log(`Heroic Inspiration on ${R.name}: rerolling one die at the table`); save(); showResult(); };
     if ($("leapBtn")) $("leapBtn").onclick = () => { R.bolts.push(bolt(R.slot)); resolve(); showResult(); };
     if ($("surgeChk")) $("surgeChk").onclick = () => { R.surge.checked = true; R.surge.d20 = die(20); R.surge.d100 = null; resolve(); showResult(); };
@@ -1037,9 +1088,7 @@
 
   const dmgKey = k => /^(dmg|b\d+d[68]|ray\d+)$/.test(k);
   function hasDamageDice() { return (R.dmg && R.dmg.length) || (R.bolts && R.bolts.some(b => b.d8.length)) || (R.rays && R.rays.some(r => r.dice.length)); }
-  function canEmpower() { return R.spellDmg && !R.empowered && S.sp >= 1 && sel.size >= 1 && sel.size <= CHA && [...sel].every(id => dmgKey(id.split(":")[0])); }
   function rerollSelected() { sel.forEach(id => { const x = REG[id]; if (x) x.v = d(x.s); }); sel.clear(); resolve(); }
-  function empower() { if (!canEmpower()) return; S.sp--; R.empowered = true; const n = sel.size; rerollSelected(); log(`Empowered Spell (1 SP) on ${R.name}: rerolled ${n} ${n > 1 ? "dice" : "die"}`); save(); showResult(); }
   function heroic() { if (!S.heroic || sel.size !== 1) return; S.heroic = false; rerollSelected(); log(`Heroic Inspiration on ${R.name}: rerolled 1 die`); save(); showResult(); }
 
   /* ---------- summaries & finalize ---------- */
@@ -1058,15 +1107,15 @@
       case "ray": { let total = 0, q = false; const parts = R.rays.map((r, i) => { if (r.atk.total == null) { q = true; return `R${i + 1} ?`; } if (unconf(r.atk)) { q = true; return `R${i + 1} ${r.atk.total} unconfirmed`; } if (!r.atk.hit) return `R${i + 1} ${r.atk.total} miss`; const t = tot(r.dice); if (t == null) q = true; total += t || 0; return `R${i + 1} ${r.atk.total}→${t ?? "?"}`; }); return parts.join(", ") + ` = ${q ? "?" : total} fire`; }
       case "burst": case "weapon": { const a = R.atks[0]; if (a.total == null) return "attack not entered"; if (unconf(a)) return `${atkTxt(a)}: hit not confirmed`; if (!a.hit) return `${atkTxt(a)}: miss`; const t = tot(R.dmg); return `${atkTxt(a)}: ${t == null ? "?" : t + (R.flat || 0)} ${R.type}`; }
       case "save": { const t = tot(R.dmg); return R.saveRes === "save" ? `${R.saveTxt}: target saved, no damage` : R.saveRes === "fail" ? `${R.saveTxt}: target failed, ${t ?? "?"} damage` : `${R.saveTxt}: ${t ?? "?"} if the save failed (result not marked)`; }
-      case "charm": case "sugg": return `${R.saveTxt.replace(" · Subtle", "")}${R.saveRes === "fail" ? ": it worked" : R.saveRes === "save" ? ": they resisted" : ""}`;
+      case "charm": case "sugg": case "hold": return `${R.saveTxt}${R.saveRes === "fail" ? ": it worked" : R.saveRes === "save" ? ": they resisted" : ""}`;
       default: return R.saveTxt || R.after || "";
     }
   }
   function finalize() {
     R.done = true;
     const k = R.kind;
-    if (["burst", "weapon", "save", "chaos", "ray", "charm", "sugg", "armor", "shield"].includes(k)) {
-      const slot = R.slot ? ` (${R.slot === 1 ? "1st" : "2nd"}${R.subtle ? ", Subtle" : ""})` : "";
+    if (["burst", "weapon", "save", "chaos", "ray", "charm", "sugg", "hold", "fly", "misty", "armor", "shield"].includes(k)) {
+      const slot = R.slot ? ` (${ord(R.slot)}${R.mm === "twin" ? ", Twinned" : R.mm === "quick" ? ", Quickened" : ""})` : R.quick ? " (Quickened)" : "";
       log(`${R.name}${slot}: ${resultSummary()}`);
     }
     if (R.surge) {
@@ -1093,12 +1142,12 @@
 
   /* ---------- quick actions ---------- */
   function concSheet(prefill) {
-    openSheet(`<h3>Concentration save</h3><div class="sub">${S.conc ? `Concentrating on <b>${S.conc}</b>.` : "Not concentrating on anything."} Con save +5. DC is 10 or half the damage, whichever is higher.</div>
+    openSheet(`<h3>Concentration save</h3><div class="sub">${S.conc ? `Concentrating on <b>${S.conc}</b>.` : "Not concentrating on anything."} Con save +6 with Advantage (War Caster). DC is 10 or half the damage, whichever is higher.</div>
       <div class="row"><input class="numin" id="dmgIn" type="number" inputmode="numeric" min="0" placeholder="dmg" value="${prefill ?? ""}"><button class="btn primary" id="cGo">${S.manual ? "I'm rolling" : "Roll"}</button>${S.conc ? `<button class="btn" id="cDrop">Drop ${S.conc}</button>` : ""}</div>`);
     $("cGo").onclick = () => {
       const dmg = +$("dmgIn").value || 0, dc = Math.min(30, Math.max(10, Math.floor(dmg / 2)));
       pushUndo("Concentration save");
-      R = { kind: "conc", name: "Concentration save", dc, spell: S.conc, chk: check(5) };
+      R = { kind: "conc", name: "Concentration save (War Caster: Advantage)", dc, spell: S.conc, chk: check(6, true) };
       resolve(); save(); showResult(true);
     };
     if ($("cDrop")) $("cDrop").onclick = () => { log(`Dropped concentration on ${S.conc}`); S.conc = null; save(); closeSheet(); };
@@ -1157,12 +1206,15 @@
     $("togTides").classList.toggle("on", S.useTides);
     $("togTides").disabled = !S.tides;
     $("togHurt").classList.toggle("on", S.hurt);
-    $("tollSub").textContent = `Wis save · 1d${S.hurt ? 12 : 8} necrotic · 60 ft`;
+    $("tollSub").textContent = `Wis save · 2d${S.hurt ? 12 : 8} necrotic · 60 ft`;
+    $("togQuick").classList.toggle("on", S.qNext);
+    $("togQuick").disabled = !S.qNext && S.sp < 2;
     $("qSurge").textContent = S.manual ? "Surge d100" : "Roll surge d100";
     const slotTile = (id, ok) => $(id).setAttribute("aria-disabled", ok ? "false" : "true");
-    slotTile("tChaos", S.s1 > 0 || S.s2 > 0); slotTile("tCharm", S.s1 > 0 || S.s2 > 0);
-    slotTile("tRay", S.s2 > 0); slotTile("tSugg", S.s2 > 0);
-    slotTile("tArmor", S.s1 > 0); slotTile("tShield", S.s1 > 0);
+    const any = (...ls) => ls.some(haveSlot);
+    slotTile("tChaos", any(1, 2, 3)); slotTile("tCharm", any(1, 2, 3));
+    slotTile("tRay", any(2, 3)); slotTile("tSugg", any(2, 3)); slotTile("tHold", any(2, 3)); slotTile("tMisty", any(2, 3));
+    slotTile("tFly", any(3)); slotTile("tArmor", any(1)); slotTile("tShield", any(1));
   }
 
   function pipRow(label, sub, key, max, violet) {
@@ -1173,8 +1225,9 @@
   function renderRes() {
     $("resList").innerHTML =
       pipRow("1st-level slots", "Chaos Bolt, Charm, Mage Armor, Shield", "s1", MAX.s1) +
-      pipRow("2nd-level slots", "Scorching Ray, Suggestion, upcasting", "s2", MAX.s2) +
-      pipRow("Sorcery Points", "Subtle / Empowered, 1 each", "sp", MAX.sp, true) +
+      pipRow("2nd-level slots", "Ray, Hold Person, Suggestion, Misty Step", "s2", MAX.s2) +
+      pipRow("3rd-level slots", "Fly, or any spell upcast", "s3", MAX.s3) +
+      pipRow("Sorcery Points", "Twinned 1 · Quickened 2", "sp", MAX.sp, true) +
       pipRow("Innate Sorcery", "Bonus Action · 1 minute", "innate", MAX.innate) +
       pipRow("Hit Dice (d6)", "short rest: 1d6+3 each", "hd", MAX.hd) +
       pipRow("Potions of Healing", "2d4+2 · Bonus Action", "potions", MAX.potions);
@@ -1183,6 +1236,10 @@
     $("f2toSP").disabled = S.s2 < 1 || S.sp >= MAX.sp;
     $("fSPto1").disabled = S.sp < 2;
     $("fSPto2").disabled = S.sp < 3;
+    $("f3toSP").disabled = S.s3 < 1 || S.sp >= MAX.sp;
+    $("fSPto3").disabled = S.sp < 5;
+    $("rRestore").disabled = S.restUsed || S.sp >= MAX.sp;
+    $("rRestore").textContent = S.restUsed ? "Sorcerous Restoration used" : "Sorcerous Restoration (+2 SP)";
     $("rHD").disabled = S.hd < 1;
   }
   function renderTurnBar() {
@@ -1235,7 +1292,10 @@
   $("tToll").onclick = () => castCantrip("toll");
   $("tSliver").onclick = () => castCantrip("sliver");
   $("tDagger").onclick = () => castCantrip("dagger");
-  ["chaos", "ray", "charm", "sugg", "armor", "shield"].forEach(k => { $({ chaos: "tChaos", ray: "tRay", charm: "tCharm", sugg: "tSugg", armor: "tArmor", shield: "tShield" }[k]).onclick = () => castSheet(k); });
+  $("tShock").onclick = () => castCantrip("shock");
+  $("togQuick").onclick = () => { if (!S.qNext && S.sp < 2) return; S.qNext = !S.qNext; renderAll(); };
+  const TILE = { chaos: "tChaos", ray: "tRay", hold: "tHold", charm: "tCharm", sugg: "tSugg", fly: "tFly", misty: "tMisty", armor: "tArmor", shield: "tShield" };
+  Object.keys(TILE).forEach(k => { $(TILE[k]).onclick = () => castSheet(k); });
 
   $("tbStart").onclick = startTurn;
   $("tbEnd").onclick = endTurn;
@@ -1256,6 +1316,9 @@
   $("f1toSP").onclick = () => { pushUndo("Font of Magic: 1st slot → SP"); S.s1--; S.sp = Math.min(MAX.sp, S.sp + 1); log("Font of Magic: 1st-level slot → 1 SP"); renderAll(); };
   $("f2toSP").onclick = () => { pushUndo("Font of Magic: 2nd slot → SP"); S.s2--; S.sp = Math.min(MAX.sp, S.sp + 2); log("Font of Magic: 2nd-level slot → 2 SP"); renderAll(); };
   $("fSPto1").onclick = () => { pushUndo("Font of Magic: SP → 1st slot"); S.sp -= 2; S.s1++; log("Font of Magic (Bonus Action): 2 SP → 1st-level slot"); renderAll(); };
+  $("f3toSP").onclick = () => { pushUndo("Font of Magic: 3rd slot → SP"); S.s3--; S.sp = Math.min(MAX.sp, S.sp + 3); log("Font of Magic: 3rd-level slot → 3 SP"); renderAll(); };
+  $("fSPto3").onclick = () => { pushUndo("Font of Magic: SP → 3rd slot"); S.sp -= 5; S.s3++; log("Font of Magic (Bonus Action): 5 SP → 3rd-level slot"); renderAll(); };
+  $("rRestore").onclick = () => { if (S.restUsed) return; pushUndo("Sorcerous Restoration"); const g = Math.min(2, MAX.sp - S.sp); S.sp += g; S.restUsed = true; log(`Sorcerous Restoration (short rest): +${g} SP → ${S.sp}`); renderAll(); };
   $("fSPto2").onclick = () => { pushUndo("Font of Magic: SP → 2nd slot"); S.sp -= 3; S.s2++; log("Font of Magic (Bonus Action): 3 SP → 2nd-level slot"); renderAll(); };
   $("rHD").onclick = () => { if (S.hd < 1) return; pushUndo("Hit Die"); S.hd--; R = { kind: "hd", name: "Hit Die", heal: dice(1, 6) }; save(); showResult(true); };
   $("rLong").onclick = () => {
@@ -1277,8 +1340,8 @@
 
 
   /* ---------- Checks tab ---------- */
-  const PROF = 2;
-  const ABIL = { str: ["Strength", -1], dex: ["Dexterity", 2], con: ["Constitution", 3], int: ["Intelligence", -1], wis: ["Wisdom", 0], cha: ["Charisma", 3] };
+  const PROF = 3;
+  const ABIL = { str: ["Strength", -1], dex: ["Dexterity", 2], con: ["Constitution", 3], int: ["Intelligence", -1], wis: ["Wisdom", 0], cha: ["Charisma", 4] };
   const SAVE_PROF = { con: 1, cha: 1 };
   const SKILL_LIST = [["Acrobatics", "dex", 0], ["Animal Handling", "wis", 0], ["Arcana", "int", 1], ["Athletics", "str", 0], ["Deception", "cha", 1], ["History", "int", 0], ["Insight", "wis", 0], ["Intimidation", "cha", 1], ["Investigation", "int", 0], ["Medicine", "wis", 0], ["Nature", "int", 0], ["Perception", "wis", 0], ["Performance", "cha", 0], ["Persuasion", "cha", 1], ["Religion", "int", 1], ["Sleight of Hand", "dex", 0], ["Stealth", "dex", 0], ["Survival", "wis", 0]];
   const TOOL_LIST = [["Disguise Kit", "cha", 1]];
@@ -1473,6 +1536,7 @@
 
   const _renderAll = renderAll;
   renderAll = function () { _renderAll(); renderChecks(); shieldCalc(); };
+  if (leveledFrom) { log(`Level up: ${leveledFrom} → ${LEVEL}. +18 max HP (47), +1 2nd-level slot, two 3rd-level slots, +2 Sorcery Points, +2 Hit Dice`); setTimeout(() => toast(`Spencer is now level ${LEVEL}`), 300); }
   renderAll();
 })();
 </script>
