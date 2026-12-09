@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16120f">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spencer Rome">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:title" content="Spencer Rome · Turn Tracker">
+<meta property="og:description" content="Wild Magic Sorcerer 3 · Street Preacher">
+<meta property="og:image" content="https://marshallmd.github.io/SpencerRome/portrait.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <title>Spencer Rome · Turn Tracker</title>
 <meta name="claude:search" content="A mobile turn tracker for a level 3 Wild Magic sorcerer in D&amp;D 2024. Roll in the app or type in physical table dice; the DM confirms hits and saves. Start and end turns, reset a turn, undo spell casts, and keep a history of committed turns grouped by game session. Also tracks slots, sorcery points and Tides of Chaos, with checks and situation playbooks. Dark ink-and-violet digital character sheet.">
 <style>
@@ -27,6 +39,9 @@
   .title { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 2px 8px; }
   .title h1 { margin: 0; font: 600 20px/1.1 Georgia, "Lora", serif; letter-spacing: .3px; }
   .title small { color: var(--muted); font-size: 12px; }
+  .title { align-items: center; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 1.5px solid var(--crimson); background: var(--panel); }
   .vitals { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 6px; }
   .vital { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 6px 8px; text-align: center; }
   .vital .k { font-size: 10px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
@@ -275,7 +290,7 @@
 <body>
 <header>
   <div class="wrap">
-    <div class="title"><h1>Spencer Rome</h1><small>Wild Magic Sorcerer 3</small></div>
+    <div class="title"><div class="who"><img class="avatar" src="avatar.jpg" alt="" width="40" height="40"><h1>Spencer Rome</h1></div><small>Wild Magic Sorcerer 3</small></div>
     <div class="vitals">
       <div class="vital hp" id="hpBox">
         <button id="hpMinus" aria-label="Damage">−</button>
